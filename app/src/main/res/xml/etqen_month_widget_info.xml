@@ -1,6 +1,6 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:minWidth="120dp" android:minHeight="75dp"
-    android:minResizeWidth="100dp" android:minResizeHeight="65dp"
+    android:minWidth="120dp" android:minHeight="100dp"
+    android:minResizeWidth="100dp" android:minResizeHeight="100dp"
     android:maxResizeWidth="420dp" android:maxResizeHeight="360dp"
     android:updatePeriodMillis="1800000" android:initialLayout="@layout/etqen_month_widget"
     android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"/>
