@@ -5,10 +5,10 @@ Etqen is an offline-first Android application for viewing and converting Ethiopi
 ## Current app scope
 - Dual-calendar Today screen
 - Ethiopian month calendar with 13th-month/Pagume support
-- Swipe left/right to change months; tap a date for Ethiopian/Gregorian details and observances
+- Finger-following horizontal month paging; tap a date for Ethiopian/Gregorian details and observances
 - Fixed Ethiopian public and Orthodox feasts, plus movable Orthodox feasts/fasts calculated from Bahire Hasab
 - Selected Orthodox feast and fasting observances; weekly Wednesday/Friday fasts are deliberately not shown in the month agenda
-- Three purpose-built home-screen widgets: dual-date at-a-glance, full month overview, and next-observance countdown
+- Four purpose-built home-screen widgets: dual-date at-a-glance, full month overview, next-observance countdown, and a large today-date tile
 - Resizable widget metadata and a custom Ethiopian-inspired launcher icon
 - Bidirectional Gregorian/Ethiopian date conversion
 - Amharic and English month/weekday labels
@@ -45,4 +45,4 @@ The calendar includes selected fixed Ethiopian public/Orthodox observances and B
 English uses the Android system sans-serif family. Amharic currently uses the platform serif fallback. Nyala is a Microsoft typeface; the app does not bundle a redistributed copy without an appropriate font-embedding/redistribution licence. To use Nyala as requested, add a properly licensed `Nyala.ttf` as `app/src/main/res/font/nyala.ttf` and wire it into the Amharic Compose font family.
 
 ## Widgets
-The app provides three distinct widgets: a dual-date glance card, a month-at-a-glance calendar, and a next-observance countdown. Widget refresh intervals and actual resize affordances are controlled partly by Android launchers. Android launchers control the actual resize affordance; the providers declare horizontal/vertical resize support and minimum resize dimensions. Some launchers may restrict resizing independently of the app.
+The app provides four distinct widgets: a dual-date glance card, a seven-column month calendar, a next-observance countdown, and a compact date tile that emphasizes today's Ethiopian day number with smaller month and year text. Widget refresh intervals and actual resize affordances are controlled partly by Android launchers. Android launchers control the actual resize affordance; the providers declare horizontal/vertical resize support and minimum resize dimensions. Some launchers may restrict resizing independently of the app.
