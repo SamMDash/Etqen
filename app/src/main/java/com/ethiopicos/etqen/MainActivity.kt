@@ -162,16 +162,54 @@ class MainActivity : ComponentActivity() {
 }
 
 private data class CalendarEvent(val titleAm:String,val titleEn:String,val detailAm:String,val detailEn:String,val category:String)
+private fun addEthiopianDays(start:EtDate,days:Int):EtDate {
+    val calendar=Calendar.getInstance(java.util.TimeZone.getTimeZone("Africa/Addis_Ababa"))
+    calendar.time=EtCalendar.to(start)
+    calendar.add(Calendar.DAY_OF_YEAR,days)
+    return EtCalendar.from(calendar.time)
+}
+private fun orthodoxMovableEvents(year:Int):Map<Pair<Int,Int>,CalendarEvent> {
+    val ameteAlem=5500+year
+    val medeb=Math.floorMod(ameteAlem,19)
+    val wember=Math.floorMod(medeb+18,19)
+    val abekte=(wember*11)%30
+    val metqi=30-abekte
+    val metqiMonth=if(metqi>14) 1 else 2
+    val weekday=Calendar.getInstance(java.util.TimeZone.getTimeZone("Africa/Addis_Ababa")).run {
+        time=EtCalendar.to(EtDate(year,metqiMonth,metqi)); get(Calendar.DAY_OF_WEEK)
+    }
+    val tewsak=when(weekday){Calendar.SUNDAY->7;Calendar.MONDAY->6;Calendar.TUESDAY->5;Calendar.WEDNESDAY->4;Calendar.THURSDAY->3;Calendar.FRIDAY->2;else->8}
+    val mebaja=metqi+tewsak
+    val nineveh=if(metqi>14) { if(mebaja<=30) EtDate(year,5,mebaja) else EtDate(year,6,mebaja-30) } else EtDate(year,6,mebaja)
+    val definitions=listOf(
+        Triple(0,"ጾመ ነነዌ","Fast of Nineveh"),
+        Triple(14,"ዐቢይ ጾም","Great Lent begins"),
+        Triple(41,"ደብረ ዘይት","Debre Zeit"),
+        Triple(62,"ሆሳዕና","Hosanna (Palm Sunday)"),
+        Triple(67,"ስቅለት","Siklet (Good Friday)"),
+        Triple(69,"ትንሳኤ","Fasika (Easter)"),
+        Triple(93,"ርክበ ካህናት","Rikbe Kahinat"),
+        Triple(108,"ዕርገት","Ascension"),
+        Triple(118,"ጰራቅሊጦስ","Pentecost"),
+        Triple(119,"ጾመ ሐዋርያት","Apostles' Fast begins")
+    )
+    return definitions.associate { (offset,am,en) ->
+        val date=addEthiopianDays(nineveh,offset)
+        (date.month to date.day) to CalendarEvent(am,en,"በባሕረ ሐሳብ ስሌት የሚወሰን ተንቀሳቃሽ የኦርቶዶክስ በዓል/ጾም።","Movable Orthodox observance calculated from the Fast of Nineveh using Bahire Hasab.","Orthodox • Movable")
+    }
+}
 private fun calendarEvents(date:EtDate):List<CalendarEvent> = buildList {
+    val gennaDay=if(EtDate.leap(date.year-1)) 28 else 29
     val fixed = when(date.month to date.day) {
         1 to 1 -> CalendarEvent("እንቁጣጣሽ","Ethiopian New Year","የአዲስ ዓመት መጀመሪያ።","Ethiopian New Year; start of the year.","Public / Cultural")
-        1 to 17 -> CalendarEvent("መስቀል","Meskel","የመስቀል በዓል።","Finding of the True Cross.","Orthodox")
-        4 to 29 -> CalendarEvent("ገና","Genna (Christmas)","የልደት በዓል።","Ethiopian Orthodox Christmas.","Orthodox")
-        5 to 11 -> CalendarEvent("ጥምቀት","Timket (Epiphany)","የጥምቀት በዓል።","Ethiopian Orthodox Epiphany.","Orthodox")
+        1 to 17 -> CalendarEvent("መስቀል","Meskel","የመስቀል በዓል።","Finding of the True Cross.","Orthodox / Public")
+        4 to gennaDay -> CalendarEvent("ገና","Genna (Christmas)","የልደት በዓል።","Ethiopian Orthodox Christmas.","Orthodox / Public")
+        5 to 11 -> CalendarEvent("ጥምቀት","Timket (Epiphany)","የጥምቀት በዓል።","Ethiopian Orthodox Epiphany.","Orthodox / Public")
         6 to 23 -> CalendarEvent("የዓድዋ ድል","Adwa Victory Day","የዓድዋ ድል መታሰቢያ።","Commemoration of the victory at Adwa.","Public")
         else -> null
     }
     if(fixed!=null) add(fixed)
+    orthodoxMovableEvents(date.year)[date.month to date.day]?.let{add(it)}
 }
 @Composable private fun CalendarPage(lang:Lang,modifier:Modifier=Modifier) {
     val today=remember { EtCalendar.today() }
