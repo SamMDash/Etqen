@@ -8,62 +8,128 @@ import android.graphics.Color
 import android.util.TypedValue
 import android.widget.RemoteViews
 import com.ethiopicos.etqen.*
+import kotlin.math.max
 
 class EtqenMonthWidgetProvider : EtqenWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        updateWidgets(context, manager, ids)
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        manager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: android.os.Bundle
+    ) {
+        updateWidgets(context, manager, intArrayOf(appWidgetId))
+    }
+
+    private fun updateWidgets(context: Context, manager: AppWidgetManager, ids: IntArray) {
         val today = EtCalendar.today()
         val prefs = context.getSharedPreferences("etqen", Context.MODE_PRIVATE)
         val lang = if (prefs.getString("lang", "AM") == "EN") Lang.EN else Lang.AM
-        val views = RemoteViews(context.packageName, R.layout.etqen_month_widget)
-        views.setTextViewText(R.id.month_widget_title, EtCalendar.month(today, lang) + " " + today.year)
+        val pending = PendingIntent.getActivity(
+            context, 11, Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
 
-        val weekdayLabels = if (lang == Lang.AM)
-            listOf("እ", "ሰ", "ማ", "ረ", "ሐ", "ዓ", "ቅ")
-        else listOf("Su", "Mo", "Tu", "We", "Th", "Fr", "Sa")
-
-        fun addRow(labels: List<String>, header: Boolean = false) {
-            val row = RemoteViews(context.packageName, R.layout.etqen_widget_week_row)
-            labels.forEach { label ->
-                val cell = RemoteViews(context.packageName, R.layout.etqen_widget_day_cell)
-                cell.setTextViewText(R.id.widget_day_cell, label)
-                if (header) {
-                    cell.setTextColor(R.id.widget_day_cell, Color.rgb(187, 216, 200))
-                    cell.setTextViewTextSize(R.id.widget_day_cell, TypedValue.COMPLEX_UNIT_SP, 10f)
-                } else {
-                    cell.setTextColor(R.id.widget_day_cell, Color.rgb(245, 240, 223))
-                    cell.setTextViewTextSize(R.id.widget_day_cell, TypedValue.COMPLEX_UNIT_SP, 12f)
+        ids.forEach { id ->
+            val options = manager.getAppWidgetOptions(id)
+            val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+            val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
+            // A compact footprint becomes a date-first widget instead of crushing the month grid.
+            val compact = width < 230 || height < 185
+            val views = if (compact) {
+                RemoteViews(context.packageName, R.layout.etqen_today_date_widget_compact).apply {
+                    setTextViewText(R.id.today_widget_day, today.day.toString())
+                    setTextViewText(R.id.today_widget_month, EtCalendar.month(today, lang))
+                    setTextViewText(R.id.today_widget_year, today.year.toString() + " E.C.")
+                    setOnClickPendingIntent(R.id.today_date_widget_root, pending)
                 }
-                row.addView(R.id.widget_week_row, cell)
-            }
-            views.addView(R.id.month_widget_grid, row)
-        }
+            } else {
+                RemoteViews(context.packageName, R.layout.etqen_month_widget).apply {
+                    setTextViewText(R.id.month_widget_title, EtCalendar.month(today, lang) + " " + today.year)
+                    val weekdayLabels = if (lang == Lang.AM)
+                        listOf("እ", "ሰ", "ማ", "ረ", "ሐ", "ዓ", "ቅ")
+                    else listOf("Su", "Mo", "Tu", "We", "Th", "Fr", "Sa")
+                    weekdayLabels.forEachIndexed { index, label ->
+                        setTextViewText(dayViewId(index), label)
+                        setTextColor(dayViewId(index), Color.rgb(187, 216, 200))
+                        setTextViewTextSize(dayViewId(index), TypedValue.COMPLEX_UNIT_SP, 10f)
+                    }
 
-        addRow(weekdayLabels, true)
-        val firstDay = EtCalendar.firstDay(today.year, today.month)
-        val totalCells = ((firstDay + EtDate.monthLength(today.year, today.month) + 6) / 7) * 7
-        val dayCells = (0 until totalCells).map { index ->
-            val day = index - firstDay + 1
-            if (day in 1..EtDate.monthLength(today.year, today.month)) day.toString() else ""
-        }
-        dayCells.chunked(7).forEach { week ->
-            val row = RemoteViews(context.packageName, R.layout.etqen_widget_week_row)
-            week.forEach { label ->
-                val cell = RemoteViews(context.packageName, R.layout.etqen_widget_day_cell)
-                cell.setTextViewText(R.id.widget_day_cell, label)
-                cell.setTextColor(R.id.widget_day_cell, Color.rgb(245, 240, 223))
-                cell.setTextViewTextSize(R.id.widget_day_cell, TypedValue.COMPLEX_UNIT_SP, 12f)
-                if (label.isNotEmpty() && label.toInt() == today.day) {
-                    cell.setInt(R.id.widget_day_cell, "setBackgroundResource", R.drawable.etqen_widget_today_cell)
-                    cell.setTextColor(R.id.widget_day_cell, Color.rgb(23, 75, 61))
+                    val firstDay = EtCalendar.firstDay(today.year, today.month)
+                    val monthLength = EtDate.monthLength(today.year, today.month)
+                    val totalCells = 42
+                    for (index in 0 until totalCells) {
+                        val day = index - firstDay + 1
+                        val viewId = dayViewId(index + 7)
+                        val valid = day in 1..monthLength
+                        setTextViewText(viewId, if (valid) day.toString() else "")
+                        setTextColor(viewId, Color.rgb(245, 240, 223))
+                        setTextViewTextSize(viewId, TypedValue.COMPLEX_UNIT_SP, 12f)
+                        if (valid && day == today.day) {
+                            setInt(viewId, "setBackgroundResource", R.drawable.etqen_widget_today_cell)
+                            setTextColor(viewId, Color.rgb(23, 75, 61))
+                        }
+                    }
+                    setOnClickPendingIntent(R.id.month_widget_root, pending)
                 }
-                row.addView(R.id.widget_week_row, cell)
             }
-            views.addView(R.id.month_widget_grid, row)
+            manager.updateAppWidget(id, views)
         }
+    }
 
-        val pending = PendingIntent.getActivity(context, 11, Intent(context, MainActivity::class.java),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        views.setOnClickPendingIntent(R.id.month_widget_root, pending)
-        ids.forEach { manager.updateAppWidget(it, views) }
+    private fun dayViewId(index: Int): Int = when (index) {
+        0 -> R.id.widget_day_0
+        1 -> R.id.widget_day_1
+        2 -> R.id.widget_day_2
+        3 -> R.id.widget_day_3
+        4 -> R.id.widget_day_4
+        5 -> R.id.widget_day_5
+        6 -> R.id.widget_day_6
+        7 -> R.id.widget_day_7
+        8 -> R.id.widget_day_8
+        9 -> R.id.widget_day_9
+        10 -> R.id.widget_day_10
+        11 -> R.id.widget_day_11
+        12 -> R.id.widget_day_12
+        13 -> R.id.widget_day_13
+        14 -> R.id.widget_day_14
+        15 -> R.id.widget_day_15
+        16 -> R.id.widget_day_16
+        17 -> R.id.widget_day_17
+        18 -> R.id.widget_day_18
+        19 -> R.id.widget_day_19
+        20 -> R.id.widget_day_20
+        21 -> R.id.widget_day_21
+        22 -> R.id.widget_day_22
+        23 -> R.id.widget_day_23
+        24 -> R.id.widget_day_24
+        25 -> R.id.widget_day_25
+        26 -> R.id.widget_day_26
+        27 -> R.id.widget_day_27
+        28 -> R.id.widget_day_28
+        29 -> R.id.widget_day_29
+        30 -> R.id.widget_day_30
+        31 -> R.id.widget_day_31
+        32 -> R.id.widget_day_32
+        33 -> R.id.widget_day_33
+        34 -> R.id.widget_day_34
+        35 -> R.id.widget_day_35
+        36 -> R.id.widget_day_36
+        37 -> R.id.widget_day_37
+        38 -> R.id.widget_day_38
+        39 -> R.id.widget_day_39
+        40 -> R.id.widget_day_40
+        41 -> R.id.widget_day_41
+        42 -> R.id.widget_day_42
+        43 -> R.id.widget_day_43
+        44 -> R.id.widget_day_44
+        45 -> R.id.widget_day_45
+        46 -> R.id.widget_day_46
+        47 -> R.id.widget_day_47
+        48 -> R.id.widget_day_48
+        else -> throw IndexOutOfBoundsException("Widget cell index: $index")
     }
 }
