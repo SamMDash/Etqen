@@ -268,8 +268,9 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
             pageSpacing = 0.dp,
             flingBehavior = PagerDefaults.flingBehavior(
                 state = pagerState,
-                snapPositionalThreshold = 0.25f
-            )
+                snapPositionalThreshold = 0.20f
+            ),
+            key = { page -> page }
         ) { page ->
             val pageMonth = remember(page, today) { monthAtOffset(today, page - CALENDAR_INITIAL_PAGE) }
             val shownYear = pageMonth.year
