@@ -17,8 +17,11 @@ class EtqenMonthWidgetProvider : EtqenWidgetProvider() {
         val lang=if(prefs.getString("lang","AM")=="EN") Lang.EN else Lang.AM
         val views=RemoteViews(context.packageName,R.layout.etqen_month_widget)
         views.setTextViewText(R.id.month_widget_title,"${EtCalendar.month(date,lang)} ${date.year}")
-        val rows=(1..EtDate.monthLength(date.year,date.month)).chunked(7).joinToString("\n"){row->row.joinToString("   "){it.toString()}}
-        views.setTextViewText(R.id.month_widget_grid,rows)
+        val offset=EtCalendar.firstDay(date.year,date.month)
+        val cells=List(offset){"  "}+(1..EtDate.monthLength(date.year,date.month)).map{it.toString().padStart(2, ' ')}
+        val heading=if(lang==Lang.AM) "እ  ሰ  ማ  ረ  ሐ  ዓ  ቅ" else "Su Mo Tu We Th Fr Sa"
+        val rows=cells.chunked(7).joinToString("\n"){row->row.joinToString(" ")}
+        views.setTextViewText(R.id.month_widget_grid,heading+"\n"+rows)
         val intent=PendingIntent.getActivity(context,11,Intent(context,MainActivity::class.java),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         views.setOnClickPendingIntent(R.id.month_widget_title,intent)
         ids.forEach{manager.updateAppWidget(it,views)}
