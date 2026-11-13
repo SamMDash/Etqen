@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -262,7 +263,13 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
         HorizontalPager(
             state = pagerState,
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            beyondViewportPageCount = 1
+            beyondViewportPageCount = 1,
+            userScrollEnabled = true,
+            pageSpacing = 0.dp,
+            flingBehavior = PagerDefaults.flingBehavior(
+                state = pagerState,
+                snapPositionalThreshold = 0.25f
+            )
         ) { page ->
             val pageMonth = remember(page, today) { monthAtOffset(today, page - CALENDAR_INITIAL_PAGE) }
             val shownYear = pageMonth.year
@@ -271,7 +278,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
             val firstWeekday = EtCalendar.firstDay(shownYear,shownMonth)
             val cellCount = ((firstWeekday + monthDays + 6) / 7) * 7
 
-            Column(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxSize()) {
                 Row(Modifier.fillMaxWidth().padding(vertical=7.dp)) {
                     (if(am)EtCalendar.daysAm else EtCalendar.daysEn).forEach {
                         Text(it,Modifier.weight(1f),textAlign=TextAlign.Center,fontSize=11.sp,color=Muted,fontWeight=FontWeight.Medium)
