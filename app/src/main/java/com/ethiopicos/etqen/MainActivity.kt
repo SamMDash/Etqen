@@ -281,7 +281,7 @@ fun calendarEvents(date:EtDate):List<CalendarEvent> = buildList {
             val shownYear=target.first
             val shownMonth=target.second
             val monthDays=EtDate.monthLength(shownYear,shownMonth)
-            val monthCells:List<Int?>=List(EtCalendar.firstDay(shownYear,shownMonth)){null}+(1..monthDays).map{it}
+            val monthCells: List<Int?> =List(EtCalendar.firstDay(shownYear,shownMonth)){null}+(1..monthDays).map{it}
             Column(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth().padding(vertical=7.dp)) {
                     (if(am)EtCalendar.daysAm else EtCalendar.daysEn).forEach {
