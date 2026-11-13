@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,12 +30,15 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -102,6 +107,7 @@ class MainActivity : ComponentActivity() {
     var dark by rememberSaveable { mutableStateOf(prefs.getBoolean("dark",false)) }
     val scheme=if(dark) darkColorScheme(primary=Color(0xFF9BD0B3),secondary=Color(0xFFB8D9C6)) else lightColorScheme(primary=Forest,secondary=Color(0xFF527A66),background=Color(0xFFF7F8F5))
     MaterialTheme(colorScheme=scheme) {
+      CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(fontFamily=if(lang==Lang.AM) FontFamily.Serif else FontFamily.SansSerif)) {
         Scaffold(
             topBar={ TopAppBar(title={ Column { Text("Etqen",fontWeight=FontWeight.Bold,fontSize=21.sp); Text(if(lang==Lang.AM)"የኢትዮጵያ ቀን መቁጠሪያ" else "Ethiopian calendar",fontSize=11.sp,color=Muted) } },
                 actions={ IconButton(onClick={lang=if(lang==Lang.AM)Lang.EN else Lang.AM;prefs.edit().putString("lang",lang.name).apply()}){Icon(Icons.Default.Language,"Language")} }) },
@@ -115,6 +121,7 @@ class MainActivity : ComponentActivity() {
             Page.CONVERT -> Converter(lang,Modifier.padding(pad))
             Page.SETTINGS -> SettingsPage(lang,dark,{dark=it;prefs.edit().putBoolean("dark",it).apply()},Modifier.padding(pad))
         } }
+      }
     }
 }
 
@@ -154,21 +161,164 @@ class MainActivity : ComponentActivity() {
     Surface(modifier,color=MaterialTheme.colorScheme.surface,shape=RoundedCornerShape(18.dp)) { Column(Modifier.padding(17.dp)) { Text(label,color=Muted,fontSize=12.sp);Spacer(Modifier.height(8.dp));Text(value,fontSize=23.sp,fontWeight=FontWeight.Bold) } }
 }
 
+private data class CalendarEvent(val titleAm:String,val titleEn:String,val detailAm:String,val detailEn:String,val category:String)
+private fun addEthiopianDays(start:EtDate,days:Int):EtDate {
+    val calendar=Calendar.getInstance(java.util.TimeZone.getTimeZone("Africa/Addis_Ababa"))
+    calendar.time=EtCalendar.to(start)
+    calendar.add(Calendar.DAY_OF_YEAR,days)
+    return EtCalendar.from(calendar.time)
+}
+private fun orthodoxMovableEvents(year:Int):Map<Pair<Int,Int>,CalendarEvent> {
+    val ameteAlem=5500+year
+    val medeb=Math.floorMod(ameteAlem,19)
+    val wember=Math.floorMod(medeb+18,19)
+    val abekte=(wember*11)%30
+    val metqi=30-abekte
+    val metqiMonth=if(metqi>14) 1 else 2
+    val weekday=Calendar.getInstance(java.util.TimeZone.getTimeZone("Africa/Addis_Ababa")).run {
+        time=EtCalendar.to(EtDate(year,metqiMonth,metqi)); get(Calendar.DAY_OF_WEEK)
+    }
+    val tewsak=when(weekday){Calendar.SUNDAY->7;Calendar.MONDAY->6;Calendar.TUESDAY->5;Calendar.WEDNESDAY->4;Calendar.THURSDAY->3;Calendar.FRIDAY->2;else->8}
+    val mebaja=metqi+tewsak
+    val nineveh=if(metqi>14) { if(mebaja<=30) EtDate(year,5,mebaja) else EtDate(year,6,mebaja-30) } else EtDate(year,6,mebaja)
+    val definitions=listOf(
+        Triple(0,"ጾመ ነነዌ","Fast of Nineveh"),
+        Triple(14,"ዐቢይ ጾም","Great Lent begins"),
+        Triple(41,"ደብረ ዘይት","Debre Zeit"),
+        Triple(62,"ሆሳዕና","Hosanna (Palm Sunday)"),
+        Triple(67,"ስቅለት","Siklet (Good Friday)"),
+        Triple(69,"ትንሳኤ","Fasika (Easter)"),
+        Triple(93,"ርክበ ካህናት","Rikbe Kahinat"),
+        Triple(108,"ዕርገት","Ascension"),
+        Triple(118,"ጰራቅሊጦስ","Pentecost"),
+        Triple(119,"ጾመ ሐዋርያት","Apostles' Fast begins")
+    )
+    return definitions.associate { (offset,am,en) ->
+        val date=addEthiopianDays(nineveh,offset)
+        (date.month to date.day) to CalendarEvent(am,en,"በባሕረ ሐሳብ ስሌት የሚወሰን ተንቀሳቃሽ የኦርቶዶክስ በዓል/ጾም።","Movable Orthodox observance calculated from the Fast of Nineveh using Bahire Hasab.","Orthodox • Movable")
+    }
+}
+private fun calendarEvents(date:EtDate):List<CalendarEvent> = buildList {
+    val gennaDay=if(EtDate.leap(date.year-1)) 28 else 29
+    val fixed = when(date.month to date.day) {
+        1 to 1 -> CalendarEvent("እንቁጣጣሽ","Ethiopian New Year","የአዲስ ዓመት መጀመሪያ።","Ethiopian New Year; start of the year.","Public / Cultural")
+        1 to 17 -> CalendarEvent("መስቀል","Meskel","የመስቀል በዓል።","Finding of the True Cross.","Orthodox / Public")
+        2 to 5 -> CalendarEvent("አቡነ ገብረ መንፈስ ቅዱስ","Abune Gebre Menfes Kidus","የቅዱሱ መታሰቢያ።","Commemoration of Abune Gebre Menfes Kidus.","Orthodox")
+        2 to 14 -> CalendarEvent("አቡነ አረጋዊ","Abune Aregawi","የቅዱሱ መታሰቢያ።","Commemoration of Abune Aregawi.","Orthodox")
+        3 to 21 -> CalendarEvent("ጽዮን ማርያም","Tsion Mariam","የጽዮን ማርያም በዓል።","Tsion Mariam feast.","Orthodox")
+        5 to 12 -> CalendarEvent("ቃና ዘገሊላ","Kana Zegelila","የቃና ዘገሊላ በዓል።","Wedding at Cana.","Orthodox")
+        6 to 16 -> CalendarEvent("ኪዳነ ምሕረት","Kidane Mihret","የኪዳነ ምሕረት በዓል።","Kidane Mihret feast.","Orthodox")
+        7 to 29 -> CalendarEvent("ብሥራት","Bisrat (Annunciation)","የብሥራት በዓል።","Annunciation.","Orthodox")
+        9 to 1 -> CalendarEvent("ልደታ ለማርያም","Lideta Mariam","የማርያም ልደት በዓል።","Nativity of the Virgin Mary.","Orthodox")
+        4 to gennaDay -> CalendarEvent("ገና","Genna (Christmas)","የልደት በዓል።","Ethiopian Orthodox Christmas.","Orthodox / Public")
+        5 to 11 -> CalendarEvent("ጥምቀት","Timket (Epiphany)","የጥምቀት በዓል።","Ethiopian Orthodox Epiphany.","Orthodox / Public")
+        6 to 23 -> CalendarEvent("የዓድዋ ድል","Adwa Victory Day","የዓድዋ ድል መታሰቢያ።","Commemoration of the victory at Adwa.","Public")
+        3 to 29 -> CalendarEvent("የብሔረሰቦች ቀን","Nations, Nationalities and Peoples' Day","የብሔረሰቦች ቀን መታሰቢያ።","Ethiopia's Nations, Nationalities and Peoples' Day.","Public")
+        8 to 23 -> CalendarEvent("የሠራተኞች ቀን","International Workers' Day","የሠራተኞች ቀን።","International Workers' Day.","Public")
+        8 to 27 -> CalendarEvent("የአርበኞች ድል ቀን","Patriots' Victory Day","የአርበኞች ድል መታሰቢያ።","Patriots' Victory Day.","Public")
+        9 to 20 -> CalendarEvent("የግንቦት 20 ቀን","Derg Downfall Day","የግንቦት 20 መታሰቢያ።","Derg Downfall Day.","Public")
+        12 to 16 -> CalendarEvent("ፍልሰታ","Filseta (Assumption)","የፍልሰታ በዓል።","Dormition / Assumption of the Virgin Mary.","Orthodox")
+        else -> null
+    }
+    if(fixed!=null) add(fixed)
+    orthodoxMovableEvents(date.year)[date.month to date.day]?.let{add(it)}
+    if(date.month==4 && date.day==28) add(CalendarEvent("የገና ጾመ ገኃድ","Genna Eve Fast","የገና ዋዜማ ጾም።","Eve-of-Genna fast day.","Orthodox • Fast"))
+    if(date.month==5 && date.day==10) add(CalendarEvent("የጥምቀት ጾመ ገኃድ","Timket Eve Fast","የጥምቀት ዋዜማ ጾም።","Eve-of-Timket fast day.","Orthodox • Fast"))
+    val weekday=Calendar.getInstance(java.util.TimeZone.getTimeZone("Africa/Addis_Ababa")).run { time=EtCalendar.to(date); get(Calendar.DAY_OF_WEEK) }
+    if((weekday==Calendar.WEDNESDAY || weekday==Calendar.FRIDAY) && isEmpty()) {
+        add(CalendarEvent("የረቡዕ / ዓርብ ጾም","Wednesday / Friday fast","በተለምዶ ረቡዕና ዓርብ የሚጾሙ ቀናት ናቸው፤ የበዓላት ልዩ ሁኔታዎች ሊኖሩ ይችላሉ።","Traditional weekly fasting days; feast-day dispensations may apply.","Orthodox • Weekly fast"))
+    }
+}
 @Composable private fun CalendarPage(lang:Lang,modifier:Modifier=Modifier) {
-    val today=remember { EtCalendar.today() }; var year by rememberSaveable { mutableIntStateOf(today.year) };var month by rememberSaveable { mutableIntStateOf(today.month) }
-    val offset=remember(year,month){EtCalendar.firstDay(year,month)};val count=EtDate.monthLength(year,month);val am=lang==Lang.AM
-    Column(modifier.fillMaxSize().padding(horizontal=18.dp, vertical=12.dp)) {
+    val today=remember { EtCalendar.today() }
+    val context=LocalContext.current
+    var year by rememberSaveable { mutableIntStateOf(today.year) }
+    var month by rememberSaveable { mutableIntStateOf(today.month) }
+    var selected by remember { mutableStateOf<EtDate?>(null) }
+    val offset=remember(year,month){EtCalendar.firstDay(year,month)}
+    val count=EtDate.monthLength(year,month)
+    val am=lang==Lang.AM
+    fun moveMonth(delta:Int) {
+        val total=year*13+(month-1)+delta
+        year=Math.floorDiv(total,13); month=Math.floorMod(total,13)+1
+    }
+    val cells:List<Int?> = List(offset){null}+(1..count).map{it}
+    Column(modifier.fillMaxSize().padding(horizontal=16.dp,vertical=10.dp)) {
         Row(verticalAlignment=Alignment.CenterVertically) {
-            IconButton(onClick={if(month==1){month=13;year--}else month--}){Icon(Icons.Default.ChevronLeft,"Previous month")}
-            Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally){Text(if(am)EtCalendar.monthsAm[month-1] else EtCalendar.monthsEn[month-1],fontSize=21.sp,fontWeight=FontWeight.Bold);Text(year.toString(),color=Muted)}
-            IconButton(onClick={if(month==13){month=1;year++}else month++}){Icon(Icons.Default.ChevronRight,"Next month")}
+            IconButton(onClick={moveMonth(-1)}){Icon(Icons.Default.ChevronLeft,if(am)"ያለፈው ወር" else "Previous month")}
+            Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally) {
+                Text(if(am)EtCalendar.monthsAm[month-1] else EtCalendar.monthsEn[month-1],fontSize=22.sp,fontWeight=FontWeight.Bold)
+                Text("$year E.C.",color=Muted,fontSize=12.sp)
+            }
+            IconButton(onClick={moveMonth(1)}){Icon(Icons.Default.ChevronRight,if(am)"ቀጣይ ወር" else "Next month")}
         }
-        Row(Modifier.fillMaxWidth().padding(vertical=12.dp)){(if(am)EtCalendar.daysAm else EtCalendar.daysEn).forEach{Text(it,Modifier.weight(1f),textAlign=TextAlign.Center,fontSize=11.sp,color=Muted)}}
-        val cells: List<Int?> = List(offset) { null } + (1..count).map { it }
-        LazyVerticalGrid(GridCells.Fixed(7),modifier=Modifier.weight(1f),userScrollEnabled=false) {
-            items(cells){d->Box(Modifier.aspectRatio(1f).padding(3.dp),contentAlignment=Alignment.Center){if(d!=null){val selected=d==today.day&&month==today.month&&year==today.year;Surface(shape=CircleShape,color=if(selected)Forest else Color.Transparent,modifier=Modifier.size(40.dp)){Box(contentAlignment=Alignment.Center){Text(d.toString(),color=if(selected)Color.White else MaterialTheme.colorScheme.onSurface,fontWeight=if(selected)FontWeight.Bold else FontWeight.Normal)}}}}}
+        Row(Modifier.fillMaxWidth().padding(top=6.dp,bottom=10.dp),horizontalArrangement=Arrangement.SpaceBetween) {
+            Text(if(am)"ዛሬ" else "Today",color=Forest,fontSize=12.sp,fontWeight=FontWeight.SemiBold,modifier=Modifier.clickable{year=today.year;month=today.month;selected=today}.padding(8.dp))
+            Text(if(am)"በዓላት • የኦርቶዶክስ ቀናት" else "HOLIDAYS • ORTHODOX",color=Muted,fontSize=10.sp,modifier=Modifier.padding(8.dp))
         }
-        Text(if(am)"ጳጉሜ 5/6 ቀናት አሉት" else "Pagume has 5 or 6 days depending on the Ethiopian leap year.",fontSize=12.sp,color=Muted,modifier=Modifier.padding(8.dp))
+        Row(Modifier.fillMaxWidth().padding(vertical=7.dp)){(if(am)EtCalendar.daysAm else EtCalendar.daysEn).forEach{Text(it,Modifier.weight(1f),textAlign=TextAlign.Center,fontSize=11.sp,color=Muted,fontWeight=FontWeight.Medium)}}
+        LazyVerticalGrid(
+            columns=GridCells.Fixed(7),
+            modifier=Modifier.weight(1f).pointerInput(year,month) {
+                var distance=0f
+                detectHorizontalDragGestures(
+                    onHorizontalDrag={change,dragAmount->change.consume();distance+=dragAmount},
+                    onDragEnd={if(distance>55f)moveMonth(-1) else if(distance < -55f)moveMonth(1);distance=0f},
+                    onDragCancel={distance=0f}
+                )
+            },
+            userScrollEnabled=false
+        ) {
+            items(cells){day->
+                Box(Modifier.aspectRatio(0.88f).padding(2.dp),contentAlignment=Alignment.Center) {
+                    if(day!=null) {
+                        val date=EtDate(year,month,day)
+                        val isToday=date==today
+                        val events=calendarEvents(date)
+                        val isSelected=selected==date
+                        Surface(onClick={selected=date},shape=RoundedCornerShape(14.dp),
+                            color=when { isSelected -> MaterialTheme.colorScheme.secondaryContainer; isToday -> Forest; else -> Color.Transparent },
+                            modifier=Modifier.fillMaxSize()) {
+                            Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+                                Text(day.toString(),fontSize=16.sp,fontWeight=if(isToday||isSelected)FontWeight.Bold else FontWeight.Normal,
+                                    color=if(isToday)Color.White else MaterialTheme.colorScheme.onSurface)
+                                if(events.isNotEmpty()) Box(Modifier.padding(top=2.dp).size(5.dp).background(if(isToday)Color.White else Color(0xFFB88732),CircleShape))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.fillMaxWidth().padding(top=8.dp)) {
+            Box(Modifier.size(7.dp).background(Forest,CircleShape));Text(if(am)" ዛሬ" else " Today",fontSize=10.sp,color=Muted)
+            Spacer(Modifier.width(16.dp));Box(Modifier.size(7.dp).background(Color(0xFFB88732),CircleShape));Text(if(am)" በዓል" else " Feast / holiday",fontSize=10.sp,color=Muted)
+        }
+        val monthEvents=(1..count).flatMap{d->calendarEvents(EtDate(year,month,d)).map{d to it}}
+        if(monthEvents.isNotEmpty()) {
+            Text(if(am)"በዚህ ወር የሚከበሩ በዓላት" else "THIS MONTH",fontWeight=FontWeight.SemiBold,fontSize=13.sp,modifier=Modifier.padding(top=10.dp,bottom=4.dp))
+            monthEvents.forEach{(d,event)->Text("$d • ${if(am)event.titleAm else event.titleEn}",fontSize=12.sp,color=Forest,modifier=Modifier.fillMaxWidth().clickable{selected=EtDate(year,month,d)}.padding(vertical=3.dp))}
+        }
+    }
+    selected?.let{date->
+        val events=calendarEvents(date)
+        AlertDialog(onDismissRequest={selected=null},title={Text(EtCalendar.format(date,lang),fontWeight=FontWeight.Bold)},
+            text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                Text(SimpleDateFormat("EEEE, d MMMM yyyy",Locale.getDefault()).format(EtCalendar.to(date)),color=Muted,fontSize=13.sp)
+                if(events.isEmpty()) Text(if(am)"በዚህ ቀን ቋሚ በዓል አልተመዘገበም።" else "No fixed holiday is listed for this date.",fontSize=13.sp)
+                events.forEach{event->
+                    Text(if(am)event.titleAm else event.titleEn,fontWeight=FontWeight.Bold,color=Forest)
+                    Text(if(am)event.detailAm else event.detailEn,fontSize=13.sp)
+                    Text(event.category.uppercase(),fontSize=10.sp,color=Muted)
+                }
+            }},
+            confirmButton={TextButton(onClick={selected=null}){Text(if(am)"ዝጋ" else "Close")}},
+            dismissButton={TextButton(onClick={
+                val greg=SimpleDateFormat("EEEE, d MMMM yyyy",Locale.getDefault()).format(EtCalendar.to(date))
+                val payload="Etqen • ${EtCalendar.format(date,lang)}\n$greg"
+                val send=android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT,payload)
+                context.startActivity(android.content.Intent.createChooser(send,if(am)"ቀኑን አጋራ" else "Share date"))
+            }){Text(if(am)"አጋራ" else "Share")}}
+        )
     }
 }
 
