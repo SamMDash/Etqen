@@ -164,7 +164,7 @@ class MainActivity : ComponentActivity() {
             IconButton(onClick={if(month==13){month=1;year++}else month++}){Icon(Icons.Default.ChevronRight,"Next month")}
         }
         Row(Modifier.fillMaxWidth().padding(vertical=12.dp)){(if(am)EtCalendar.daysAm else EtCalendar.daysEn).forEach{Text(it,Modifier.weight(1f),textAlign=TextAlign.Center,fontSize=11.sp,color=Muted)}}
-        val cells:List<Int?>=List(offset){null}+(1..count).map{it}
+        val cells: List<Int?> = List(offset) { null } + (1..count).map { it }
         LazyVerticalGrid(GridCells.Fixed(7),modifier=Modifier.weight(1f),userScrollEnabled=false) {
             items(cells){d->Box(Modifier.aspectRatio(1f).padding(3.dp),contentAlignment=Alignment.Center){if(d!=null){val selected=d==today.day&&month==today.month&&year==today.year;Surface(shape=CircleShape,color=if(selected)Forest else Color.Transparent,modifier=Modifier.size(40.dp)){Box(contentAlignment=Alignment.Center){Text(d.toString(),color=if(selected)Color.White else MaterialTheme.colorScheme.onSurface,fontWeight=if(selected)FontWeight.Bold else FontWeight.Normal)}}}}}
         }
