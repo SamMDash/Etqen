@@ -1,0 +1,201 @@
+package com.ethiopicos.etqen
+
+import android.icu.util.EthiopicCalendar
+import android.icu.util.TimeZone
+import android.icu.util.ULocale
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+
+private val Forest = Color(0xFF174B3D)
+private val Mint = Color(0xFFDDEDE5)
+private val Muted = Color(0xFF68766F)
+
+data class EtDate(val year: Int, val month: Int, val day: Int) {
+    init {
+        require(year > 0 && month in 1..13 && day in 1..monthLength(year, month)) { "Invalid Ethiopian date" }
+    }
+    companion object {
+        fun leap(year: Int) = Math.floorMod(year + 1, 4) == 0
+        fun monthLength(year: Int, month: Int) = when (month) {
+            in 1..12 -> 30
+            13 -> if (leap(year)) 6 else 5
+            else -> throw IllegalArgumentException("Month must be 1..13")
+        }
+    }
+}
+
+private enum class Lang { AM, EN }
+private enum class Page { TODAY, CALENDAR, CONVERT, SETTINGS }
+
+private object EtCalendar {
+    private val zone get() = TimeZone.getTimeZone("Africa/Addis_Ababa")
+    private val locale = ULocale("en_US@calendar=ethiopic")
+    val monthsAm = listOf("መስከረም","ጥቅምት","ሕዳር","ታኅሣሥ","ጥር","የካቲት","መጋቢት","ሚያዝያ","ግንቦት","ሰኔ","ሐምሌ","ነሐሴ","ጳጉሜ")
+    val monthsEn = listOf("Meskerem","Tikimt","Hidar","Tahsas","Tir","Yekatit","Megabit","Miyazya","Ginbot","Sene","Hamle","Nehasse","Pagume")
+    val daysAm = listOf("እሑድ","ሰኞ","ማክሰኞ","ረቡዕ","ሐሙስ","ዓርብ","ቅዳሜ")
+    val daysEn = listOf("Sun","Mon","Tue","Wed","Thu","Fri","Sat")
+    fun from(date: Date): EtDate {
+        val c = EthiopicCalendar(zone, locale); c.timeInMillis = date.time
+        return EtDate(c.get(Calendar.YEAR), c.get(Calendar.MONTH)+1, c.get(Calendar.DAY_OF_MONTH))
+    }
+    fun to(date: EtDate): Date {
+        val c = EthiopicCalendar(zone, locale); c.isLenient = false; c.clear()
+        c.set(Calendar.YEAR,date.year); c.set(Calendar.MONTH,date.month-1); c.set(Calendar.DAY_OF_MONTH,date.day)
+        c.set(Calendar.HOUR_OF_DAY,12); return Date(c.timeInMillis)
+    }
+    fun today() = from(Date())
+    fun month(date: EtDate, lang: Lang) = (if (lang==Lang.AM) monthsAm else monthsEn)[date.month-1]
+    fun format(date: EtDate, lang: Lang) = "${date.day} ${month(date,lang)} ${date.year}"
+    fun firstDay(year:Int,month:Int):Int {
+        val c=Calendar.getInstance(java.util.TimeZone.getTimeZone("Africa/Addis_Ababa"))
+        c.time=to(EtDate(year,month,1)); return c.get(Calendar.DAY_OF_WEEK)-Calendar.SUNDAY
+    }
+}
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { EtqenApp() } }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable private fun EtqenApp() {
+    val ctx= LocalContext.current
+    val prefs= remember { ctx.getSharedPreferences("etqen",0) }
+    var lang by rememberSaveable { mutableStateOf(if(prefs.getString("lang","AM")=="EN") Lang.EN else Lang.AM) }
+    var page by rememberSaveable { mutableStateOf(Page.TODAY) }
+    var dark by rememberSaveable { mutableStateOf(prefs.getBoolean("dark",false)) }
+    val scheme=if(dark) darkColorScheme(primary=Color(0xFF9BD0B3),secondary=Color(0xFFB8D9C6)) else lightColorScheme(primary=Forest,secondary=Color(0xFF527A66),background=Color(0xFFF7F8F5))
+    MaterialTheme(colorScheme=scheme) {
+        Scaffold(
+            topBar={ TopAppBar(title={ Column { Text("Etqen",fontWeight=FontWeight.Bold,fontSize=21.sp); Text(if(lang==Lang.AM)"የኢትዮጵያ ቀን መቁጠሪያ" else "Ethiopian calendar",fontSize=11.sp,color=Muted) } },
+                actions={ IconButton(onClick={lang=if(lang==Lang.AM)Lang.EN else Lang.AM;prefs.edit().putString("lang",lang.name).apply()}){Icon(Icons.Default.Language,"Language")} }) },
+            bottomBar={ NavigationBar { NavigationBarItem(page==Page.TODAY,{page=Page.TODAY},{Icon(Icons.Default.Home,null)},label={Text(if(lang==Lang.AM)"ዛሬ" else "Today")})
+                NavigationBarItem(page==Page.CALENDAR,{page=Page.CALENDAR},{Icon(Icons.Default.CalendarMonth,null)},label={Text(if(lang==Lang.AM)"ቀን መቁጠሪያ" else "Calendar")})
+                NavigationBarItem(page==Page.CONVERT,{page=Page.CONVERT},{Icon(Icons.Default.SwapHoriz,null)},label={Text(if(lang==Lang.AM)"ቀይር" else "Convert")})
+                NavigationBarItem(page==Page.SETTINGS,{page=Page.SETTINGS},{Icon(Icons.Default.Settings,null)},label={Text(if(lang==Lang.AM)"ቅንብሮች" else "Settings")}) } }
+        ) { pad -> when(page) {
+            Page.TODAY -> Today(lang,Modifier.padding(pad))
+            Page.CALENDAR -> CalendarPage(lang,Modifier.padding(pad))
+            Page.CONVERT -> Converter(lang,Modifier.padding(pad))
+            Page.SETTINGS -> SettingsPage(lang,dark,{dark=it;prefs.edit().putBoolean("dark",it).apply()},Modifier.padding(pad))
+        } }
+    }
+}
+
+@Composable private fun Today(lang:Lang, modifier:Modifier=Modifier) {
+    val et=remember { EtCalendar.today() }
+    val greg=remember { SimpleDateFormat("EEEE, d MMMM yyyy",Locale.getDefault()).format(Date()) }
+    val am=lang==Lang.AM; val ctx=LocalContext.current
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(18.dp)) {
+        Surface(color=Forest,shape=RoundedCornerShape(28.dp),modifier=Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(24.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                Text(if(am)"ዛሬ በኢትዮጵያ ቀን አቆጣጠር" else "TODAY IN THE ETHIOPIAN CALENDAR",color=Color(0xFFBBD8C8),fontSize=11.sp,fontWeight=FontWeight.Bold)
+                Text(EtCalendar.format(et,lang),color=Color.White,fontSize=28.sp,fontWeight=FontWeight.Bold)
+                Text(greg,color=Color(0xFFD7E8DE),fontSize=14.sp)
+                HorizontalDivider(color=Color.White.copy(alpha=.2f))
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
+                    Column { Text(if(am)"ዓመተ ምሕረት" else "ETHIOPIAN YEAR",color=Mint,fontSize=10.sp);Text(et.year.toString(),color=Color.White,fontSize=25.sp,fontWeight=FontWeight.Bold) }
+                    Column(horizontalAlignment=Alignment.End) { Text(if(am)"ወር" else "MONTH",color=Mint,fontSize=10.sp);Text(EtCalendar.month(et,lang),color=Color.White,fontSize=19.sp,fontWeight=FontWeight.SemiBold) }
+                }
+            }
+        }
+        Text(if(am)"ፈጣን መረጃ" else "QUICK GLANCE",color=Muted,fontSize=11.sp,fontWeight=FontWeight.Bold)
+        Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+            StatCard(if(am)"የወሩ ቀን" else "Day of month",et.day.toString(),Modifier.weight(1f))
+            StatCard(if(am)"ወር" else "Month", "${et.month} / 13",Modifier.weight(1f))
+        }
+        Surface(color=MaterialTheme.colorScheme.surface,shape=RoundedCornerShape(18.dp)) {
+            Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) { Text(if(am)"ቀኑን አጋራ" else "Share today's date",fontWeight=FontWeight.SemiBold);Text(if(am)"ሁለቱንም ቀኖች አጋራ" else "Share both calendar dates",color=Muted,fontSize=12.sp) }
+                IconButton(onClick={val text="Etqen • ${EtCalendar.format(et,lang)}\n$greg";ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT,text),"Share date"))}) { Icon(Icons.Default.ContentCopy,"Share date") }
+            }
+        }
+        Text(if(am)"ከመስመር ውጭ ይሰራል" else "Works offline",color=Muted,fontSize=12.sp)
+    }
+}
+
+@Composable private fun StatCard(label:String,value:String,modifier:Modifier=Modifier) {
+    Surface(modifier,color=MaterialTheme.colorScheme.surface,shape=RoundedCornerShape(18.dp)) { Column(Modifier.padding(17.dp)) { Text(label,color=Muted,fontSize=12.sp);Spacer(Modifier.height(8.dp));Text(value,fontSize=23.sp,fontWeight=FontWeight.Bold) } }
+}
+
+@Composable private fun CalendarPage(lang:Lang,modifier:Modifier=Modifier) {
+    val today=remember { EtCalendar.today() }; var year by rememberSaveable { mutableIntStateOf(today.year) };var month by rememberSaveable { mutableIntStateOf(today.month) }
+    val offset=remember(year,month){EtCalendar.firstDay(year,month)};val count=EtDate.monthLength(year,month);val am=lang==Lang.AM
+    Column(modifier.fillMaxSize().padding(horizontal=18.dp, vertical=12.dp)) {
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            IconButton(onClick={if(month==1){month=13;year--}else month--}){Icon(Icons.Default.ChevronLeft,"Previous month")}
+            Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally){Text(if(am)EtCalendar.monthsAm[month-1] else EtCalendar.monthsEn[month-1],fontSize=21.sp,fontWeight=FontWeight.Bold);Text(year.toString(),color=Muted)}
+            IconButton(onClick={if(month==13){month=1;year++}else month++}){Icon(Icons.Default.ChevronRight,"Next month")}
+        }
+        Row(Modifier.fillMaxWidth().padding(vertical=12.dp)){(if(am)EtCalendar.daysAm else EtCalendar.daysEn).forEach{Text(it,Modifier.weight(1f),textAlign=TextAlign.Center,fontSize=11.sp,color=Muted)}}
+        val cells:List<Int?>=List(offset){null}+(1..count).map{it}
+        LazyVerticalGrid(GridCells.Fixed(7),modifier=Modifier.weight(1f),userScrollEnabled=false) {
+            items(cells){d->Box(Modifier.aspectRatio(1f).padding(3.dp),contentAlignment=Alignment.Center){if(d!=null){val selected=d==today.day&&month==today.month&&year==today.year;Surface(shape=CircleShape,color=if(selected)Forest else Color.Transparent,modifier=Modifier.size(40.dp)){Box(contentAlignment=Alignment.Center){Text(d.toString(),color=if(selected)Color.White else MaterialTheme.colorScheme.onSurface,fontWeight=if(selected)FontWeight.Bold else FontWeight.Normal)}}}}}
+        }
+        Text(if(am)"ጳጉሜ 5/6 ቀናት አሉት" else "Pagume has 5 or 6 days depending on the Ethiopian leap year.",fontSize=12.sp,color=Muted,modifier=Modifier.padding(8.dp))
+    }
+}
+
+@Composable private fun Converter(lang:Lang,modifier:Modifier=Modifier) {
+    val am=lang==Lang.AM;var y by rememberSaveable{mutableStateOf("2019")};var m by rememberSaveable{mutableStateOf("1")};var d by rememberSaveable{mutableStateOf("1")}
+    var greg by rememberSaveable{mutableStateOf("2026-09-11")};var result by remember{mutableStateOf("")};var error by remember{mutableStateOf("")}
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+        Text(if(am)"የቀን መቀየሪያ" else "Date converter",fontSize=25.sp,fontWeight=FontWeight.Bold)
+        Text(if(am)"ኢትዮጵያ → ጎርጎርዮሳዊ" else "Ethiopian → Gregorian",color=Forest,fontWeight=FontWeight.SemiBold)
+        Row(horizontalArrangement=Arrangement.spacedBy(7.dp)){NumField(if(am)"ዓመት" else "Year",y,{y=it},Modifier.weight(1.2f));NumField(if(am)"ወር" else "Month",m,{m=it},Modifier.weight(1f));NumField(if(am)"ቀን" else "Day",d,{d=it},Modifier.weight(.8f))}
+        Button(onClick={try{val date=EtDate(y.toInt(),m.toInt(),d.toInt());result=SimpleDateFormat("EEEE, d MMMM yyyy",Locale.getDefault()).format(EtCalendar.to(date));error=""}catch(e:Exception){result="";error=if(am)"ትክክለኛ ቀን ያስገቡ" else "Enter a valid Ethiopian date"}},modifier=Modifier.fillMaxWidth()){Text(if(am)"ወደ ጎርጎርዮሳዊ ቀይር" else "Convert to Gregorian")}
+        if(result.isNotEmpty()) ResultBox(if(am)"የጎርጎርዮሳዊ ቀን" else "Gregorian date",result)
+        if(error.isNotEmpty()) Text(error,color=MaterialTheme.colorScheme.error)
+        HorizontalDivider(Modifier.padding(vertical=8.dp))
+        Text(if(am)"ጎርጎርዮሳዊ → ኢትዮጵያ" else "Gregorian → Ethiopian",color=Forest,fontWeight=FontWeight.SemiBold)
+        OutlinedTextField(greg,{greg=it},modifier=Modifier.fillMaxWidth(),label={Text("YYYY-MM-DD")},singleLine=true)
+        Button(onClick={try{val parsed=SimpleDateFormat("yyyy-MM-dd",Locale.US).apply{isLenient=false}.parse(greg)?:error("date");result=EtCalendar.format(EtCalendar.from(parsed),lang);error=""}catch(e:Exception){result="";error=if(am)"ቀኑን YYYY-MM-DD ቅርጽ ያስገቡ" else "Enter a valid YYYY-MM-DD date"}},modifier=Modifier.fillMaxWidth()){Text(if(am)"ወደ ኢትዮጵያ ቀይር" else "Convert to Ethiopian")}
+        if(result.isNotEmpty()) ResultBox(if(am)"የኢትዮጵያ ቀን" else "Ethiopian date",result)
+    }
+}
+@Composable private fun NumField(label:String,value:String,onChange:(String)->Unit,modifier:Modifier){OutlinedTextField(value,{onChange(it.filter(Char::isDigit).take(4))},modifier,label={Text(label)},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))}
+@Composable private fun ResultBox(label:String,value:String){Surface(color=Mint,shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text(label,color=Forest,fontSize=12.sp);Text(value,color=Forest,fontWeight=FontWeight.Bold,fontSize=19.sp)}}}
+@Composable private fun SettingsPage(lang:Lang,dark:Boolean,onDark:(Boolean)->Unit,modifier:Modifier=Modifier){
+    val am=lang==Lang.AM
+    Column(modifier.fillMaxSize().padding(20.dp),verticalArrangement=Arrangement.spacedBy(18.dp)){
+        Text(if(am)"ቅንብሮች" else "Settings",fontSize=25.sp,fontWeight=FontWeight.Bold)
+        Surface(color=MaterialTheme.colorScheme.surface,shape=RoundedCornerShape(18.dp)){Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(if(am)"ጨለማ ገጽታ" else "Dark appearance",fontWeight=FontWeight.SemiBold);Text(if(am)"የመተግበሪያውን ገጽታ ቀይር" else "Use a darker color scheme",fontSize=12.sp,color=Muted)};Switch(dark,onDark)}}
+        Surface(color=MaterialTheme.colorScheme.surface,shape=RoundedCornerShape(18.dp)){Column(Modifier.padding(16.dp)){Text("Etqen",fontWeight=FontWeight.Bold,fontSize=18.sp);Text("Version 1.0.0",color=Muted,fontSize=12.sp);Text(if(am)"የኢትዮጵያ እና የጎርጎርዮሳዊ ቀን አቆጣጠር።" else "Two calendars, one clear view. Built to work offline.",fontSize=13.sp);Text(if(am)"የሃይማኖታዊ በዓላት ቀናት በተለያዩ ዓመታት ሊለያዩ ይችላሉ።" else "Movable religious observances will be added only after their rules are verified.",fontSize=11.sp,color=Muted)}}
+    }
+}
