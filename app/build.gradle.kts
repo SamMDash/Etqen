@@ -13,6 +13,8 @@ android {
         versionCode = providers.gradleProperty("releaseVersionCode").orElse("1").get().toInt()
         versionName = providers.gradleProperty("releaseVersion").orElse("1.0.0").get().removePrefix("v")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Retain only the app's supported UI locales to reduce packaged resources.
+        resourceConfigurations += listOf("en", "am")
     }
     // Ship device-specific APKs to avoid bundling unused native ABIs.
     // Keep a universal APK as a compatibility fallback.
