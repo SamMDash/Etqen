@@ -9,6 +9,7 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/etqen_widget_info"/>
         </receiver>
         <receiver android:name=".widget.EtqenMonthWidgetProvider" android:exported="true" android:label="Etqen month calendar"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/etqen_month_widget_info"/></receiver>
+        <receiver android:name=".widget.EtqenTodayDateWidgetProvider" android:exported="true" android:label="Etqen today date"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/etqen_today_date_widget_info"/></receiver>
         <receiver android:name=".widget.EtqenNextEventWidgetProvider" android:exported="true" android:label="Etqen next observance"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/etqen_next_event_widget_info"/></receiver>
     </application>
 </manifest>
