@@ -6,6 +6,12 @@ import android.icu.util.ULocale
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -161,7 +167,7 @@ class MainActivity : ComponentActivity() {
     Surface(modifier,color=MaterialTheme.colorScheme.surface,shape=RoundedCornerShape(18.dp)) { Column(Modifier.padding(17.dp)) { Text(label,color=Muted,fontSize=12.sp);Spacer(Modifier.height(8.dp));Text(value,fontSize=23.sp,fontWeight=FontWeight.Bold) } }
 }
 
-private data class CalendarEvent(val titleAm:String,val titleEn:String,val detailAm:String,val detailEn:String,val category:String)
+data class CalendarEvent(val titleAm:String,val titleEn:String,val detailAm:String,val detailEn:String,val category:String)
 private fun addEthiopianDays(start:EtDate,days:Int):EtDate {
     val calendar=Calendar.getInstance(java.util.TimeZone.getTimeZone("Africa/Addis_Ababa"))
     calendar.time=EtCalendar.to(start)
@@ -198,7 +204,7 @@ private fun orthodoxMovableEvents(year:Int):Map<Pair<Int,Int>,CalendarEvent> {
         (date.month to date.day) to CalendarEvent(am,en,"በባሕረ ሐሳብ ስሌት የሚወሰን ተንቀሳቃሽ የኦርቶዶክስ በዓል/ጾም።","Movable Orthodox observance calculated from the Fast of Nineveh using Bahire Hasab.","Orthodox • Movable")
     }
 }
-private fun calendarEvents(date:EtDate):List<CalendarEvent> = buildList {
+fun calendarEvents(date:EtDate):List<CalendarEvent> = buildList {
     val gennaDay=if(EtDate.leap(date.year-1)) 28 else 29
     val fixed = when(date.month to date.day) {
         1 to 1 -> CalendarEvent("እንቁጣጣሽ","Ethiopian New Year","የአዲስ ዓመት መጀመሪያ።","Ethiopian New Year; start of the year.","Public / Cultural")
@@ -224,10 +230,6 @@ private fun calendarEvents(date:EtDate):List<CalendarEvent> = buildList {
     orthodoxMovableEvents(date.year)[date.month to date.day]?.let{add(it)}
     if(date.month==4 && date.day==28) add(CalendarEvent("የገና ጾመ ገኃድ","Genna Eve Fast","የገና ዋዜማ ጾም።","Eve-of-Genna fast day.","Orthodox • Fast"))
     if(date.month==5 && date.day==10) add(CalendarEvent("የጥምቀት ጾመ ገኃድ","Timket Eve Fast","የጥምቀት ዋዜማ ጾም።","Eve-of-Timket fast day.","Orthodox • Fast"))
-    val weekday=Calendar.getInstance(java.util.TimeZone.getTimeZone("Africa/Addis_Ababa")).run { time=EtCalendar.to(date); get(Calendar.DAY_OF_WEEK) }
-    if((weekday==Calendar.WEDNESDAY || weekday==Calendar.FRIDAY) && isEmpty()) {
-        add(CalendarEvent("የረቡዕ / ዓርብ ጾም","Wednesday / Friday fast","በተለምዶ ረቡዕና ዓርብ የሚጾሙ ቀናት ናቸው፤ የበዓላት ልዩ ሁኔታዎች ሊኖሩ ይችላሉ።","Traditional weekly fasting days; feast-day dispensations may apply.","Orthodox • Weekly fast"))
-    }
 }
 @Composable private fun CalendarPage(lang:Lang,modifier:Modifier=Modifier) {
     val today=remember { EtCalendar.today() }
@@ -235,10 +237,12 @@ private fun calendarEvents(date:EtDate):List<CalendarEvent> = buildList {
     var year by rememberSaveable { mutableIntStateOf(today.year) }
     var month by rememberSaveable { mutableIntStateOf(today.month) }
     var selected by remember { mutableStateOf<EtDate?>(null) }
+    var slideDirection by remember { mutableIntStateOf(1) }
     val offset=remember(year,month){EtCalendar.firstDay(year,month)}
     val count=EtDate.monthLength(year,month)
     val am=lang==Lang.AM
     fun moveMonth(delta:Int) {
+        slideDirection=delta
         val total=year*13+(month-1)+delta
         year=Math.floorDiv(total,13); month=Math.floorMod(total,13)+1
     }
@@ -256,10 +260,10 @@ private fun calendarEvents(date:EtDate):List<CalendarEvent> = buildList {
             Text(if(am)"ዛሬ" else "Today",color=Forest,fontSize=12.sp,fontWeight=FontWeight.SemiBold,modifier=Modifier.clickable{year=today.year;month=today.month;selected=today}.padding(8.dp))
             Text(if(am)"በዓላት • የኦርቶዶክስ ቀናት" else "HOLIDAYS • ORTHODOX",color=Muted,fontSize=10.sp,modifier=Modifier.padding(8.dp))
         }
-        Row(Modifier.fillMaxWidth().padding(vertical=7.dp)){(if(am)EtCalendar.daysAm else EtCalendar.daysEn).forEach{Text(it,Modifier.weight(1f),textAlign=TextAlign.Center,fontSize=11.sp,color=Muted,fontWeight=FontWeight.Medium)}}
-        LazyVerticalGrid(
-            columns=GridCells.Fixed(7),
-            modifier=Modifier.weight(1f).pointerInput(year,month) {
+        Text(if(am)"በዓላት • የኦርቶዶክስ ቀናት" else "HOLIDAYS • ORTHODOX",color=Muted,fontSize=10.sp,modifier=Modifier.fillMaxWidth().padding(bottom=4.dp),textAlign=TextAlign.Center)
+        AnimatedContent(
+            targetState=year to month,
+            modifier=Modifier.weight(1f).fillMaxWidth().pointerInput(year,month) {
                 var distance=0f
                 detectHorizontalDragGestures(
                     onHorizontalDrag={change,dragAmount->change.consume();distance+=dragAmount},
@@ -267,24 +271,45 @@ private fun calendarEvents(date:EtDate):List<CalendarEvent> = buildList {
                     onDragCancel={distance=0f}
                 )
             },
-            userScrollEnabled=false
-        ) {
-            items(cells){day->
-                Box(Modifier.aspectRatio(0.88f).padding(2.dp),contentAlignment=Alignment.Center) {
-                    if(day!=null) {
-                        val date=EtDate(year,month,day)
-                        val isToday=date==today
-                        val events=calendarEvents(date)
-                        val isSelected=selected==date
-                        Surface(onClick={selected=date},shape=RoundedCornerShape(14.dp),
-                            color=when { isSelected -> MaterialTheme.colorScheme.secondaryContainer; isToday -> Forest; else -> Color.Transparent },
-                            modifier=Modifier.fillMaxSize()) {
-                            Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-                                Text(day.toString(),fontSize=16.sp,fontWeight=if(isToday||isSelected)FontWeight.Bold else FontWeight.Normal,
-                                    color=if(isToday)Color.White else MaterialTheme.colorScheme.onSurface)
-                                if(events.isNotEmpty()) Box(Modifier.padding(top=2.dp).size(5.dp).background(if(isToday)Color.White else Color(0xFFB88732),CircleShape))
+            transitionSpec={
+                val forward=slideDirection>0
+                (slideInHorizontally { width -> if(forward) width else -width } + fadeIn()) togetherWith
+                    (slideOutHorizontally { width -> if(forward) -width else width } + fadeOut())
+            },
+            label="ethiopian-month-transition"
+        ) { target ->
+            val shownYear=target.first
+            val shownMonth=target.second
+            val monthDays=EtDate.monthLength(shownYear,shownMonth)
+            val monthCells:List<Int?>=List(EtCalendar.firstDay(shownYear,shownMonth)){null}+(1..monthDays).map{it}
+            Column(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth().padding(vertical=7.dp)) {
+                    (if(am)EtCalendar.daysAm else EtCalendar.daysEn).forEach {
+                        Text(it,Modifier.weight(1f),textAlign=TextAlign.Center,fontSize=11.sp,color=Muted,fontWeight=FontWeight.Medium)
+                    }
+                }
+                monthCells.chunked(7).forEach { week ->
+                    Row(Modifier.fillMaxWidth().height(46.dp)) {
+                        week.forEach { day ->
+                            Box(Modifier.weight(1f).fillMaxHeight().padding(2.dp),contentAlignment=Alignment.Center) {
+                                if(day!=null) {
+                                    val date=EtDate(shownYear,shownMonth,day)
+                                    val isToday=date==today
+                                    val events=calendarEvents(date)
+                                    val isSelected=selected==date
+                                    Surface(onClick={selected=date},shape=RoundedCornerShape(12.dp),
+                                        color=when { isSelected -> MaterialTheme.colorScheme.secondaryContainer; isToday -> Forest; else -> Color.Transparent },
+                                        modifier=Modifier.fillMaxSize()) {
+                                        Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+                                            Text(day.toString(),fontSize=16.sp,fontWeight=if(isToday||isSelected)FontWeight.Bold else FontWeight.Normal,
+                                                color=if(isToday)Color.White else MaterialTheme.colorScheme.onSurface)
+                                            if(events.isNotEmpty()) Box(Modifier.padding(top=2.dp).size(5.dp).background(if(isToday)Color.White else Color(0xFFB88732),CircleShape))
+                                        }
+                                    }
+                                }
                             }
                         }
+                        repeat(7-week.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
