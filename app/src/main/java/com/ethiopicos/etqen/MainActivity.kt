@@ -61,10 +61,10 @@ data class EtDate(val year: Int, val month: Int, val day: Int) {
     }
 }
 
-private enum class Lang { AM, EN }
+enum class Lang { AM, EN }
 private enum class Page { TODAY, CALENDAR, CONVERT, SETTINGS }
 
-private object EtCalendar {
+object EtCalendar {
     private val zone get() = TimeZone.getTimeZone("Africa/Addis_Ababa")
     private val locale = ULocale("en_US@calendar=ethiopic")
     val monthsAm = listOf("መስከረም","ጥቅምት","ሕዳር","ታኅሣሥ","ጥር","የካቲት","መጋቢት","ሚያዝያ","ግንቦት","ሰኔ","ሐምሌ","ነሐሴ","ጳጉሜ")
