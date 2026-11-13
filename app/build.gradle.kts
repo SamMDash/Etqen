@@ -14,6 +14,16 @@ android {
         versionName = providers.gradleProperty("releaseVersion").orElse("1.0.0").get().removePrefix("v")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+    // Ship device-specific APKs to avoid bundling unused native ABIs.
+    // Keep a universal APK as a compatibility fallback.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = true
+        }
+    }
     buildTypes {
         debug { applicationIdSuffix = ".debug"; versionNameSuffix = "-debug" }
         release {
