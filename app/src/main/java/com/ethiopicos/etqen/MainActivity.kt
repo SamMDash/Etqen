@@ -185,7 +185,7 @@ class MainActivity : ComponentActivity() {
         HorizontalDivider(Modifier.padding(vertical=8.dp))
         Text(if(am)"ጎርጎርዮሳዊ → ኢትዮጵያ" else "Gregorian → Ethiopian",color=Forest,fontWeight=FontWeight.SemiBold)
         OutlinedTextField(greg,{greg=it},modifier=Modifier.fillMaxWidth(),label={Text("YYYY-MM-DD")},singleLine=true)
-        Button(onClick={try{val parsed=SimpleDateFormat("yyyy-MM-dd",Locale.US).apply{isLenient=false}.parse(greg)?:error("date");result=EtCalendar.format(EtCalendar.from(parsed),lang);error=""}catch(e:Exception){result="";error=if(am)"ቀኑን YYYY-MM-DD ቅርጽ ያስገቡ" else "Enter a valid YYYY-MM-DD date"}},modifier=Modifier.fillMaxWidth()){Text(if(am)"ወደ ኢትዮጵያ ቀይር" else "Convert to Ethiopian")}
+        Button(onClick={try{val parsed=SimpleDateFormat("yyyy-MM-dd",Locale.US).apply{isLenient=false}.parse(greg)?:throw IllegalArgumentException("date");result=EtCalendar.format(EtCalendar.from(parsed),lang);error=""}catch(e:Exception){result="";error=if(am)"ቀኑን YYYY-MM-DD ቅርጽ ያስገቡ" else "Enter a valid YYYY-MM-DD date"}},modifier=Modifier.fillMaxWidth()){Text(if(am)"ወደ ኢትዮጵያ ቀይር" else "Convert to Ethiopian")}
         if(result.isNotEmpty()) ResultBox(if(am)"የኢትዮጵያ ቀን" else "Ethiopian date",result)
     }
 }
