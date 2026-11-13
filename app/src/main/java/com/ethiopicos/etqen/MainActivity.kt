@@ -238,7 +238,6 @@ fun calendarEvents(date:EtDate):List<CalendarEvent> = buildList {
     var month by rememberSaveable { mutableIntStateOf(today.month) }
     var selected by remember { mutableStateOf<EtDate?>(null) }
     var slideDirection by remember { mutableIntStateOf(1) }
-    val offset=remember(year,month){EtCalendar.firstDay(year,month)}
     val count=EtDate.monthLength(year,month)
     val am=lang==Lang.AM
     fun moveMonth(delta:Int) {
@@ -246,7 +245,6 @@ fun calendarEvents(date:EtDate):List<CalendarEvent> = buildList {
         val total=year*13+(month-1)+delta
         year=Math.floorDiv(total,13); month=Math.floorMod(total,13)+1
     }
-    val cells:List<Int?> = List(offset){null}+(1..count).map{it}
     Column(modifier.fillMaxSize().padding(horizontal=16.dp,vertical=10.dp)) {
         Row(verticalAlignment=Alignment.CenterVertically) {
             IconButton(onClick={moveMonth(-1)}){Icon(Icons.Default.ChevronLeft,if(am)"ያለፈው ወር" else "Previous month")}
@@ -255,10 +253,6 @@ fun calendarEvents(date:EtDate):List<CalendarEvent> = buildList {
                 Text("$year E.C.",color=Muted,fontSize=12.sp)
             }
             IconButton(onClick={moveMonth(1)}){Icon(Icons.Default.ChevronRight,if(am)"ቀጣይ ወር" else "Next month")}
-        }
-        Row(Modifier.fillMaxWidth().padding(top=6.dp,bottom=10.dp),horizontalArrangement=Arrangement.SpaceBetween) {
-            Text(if(am)"ዛሬ" else "Today",color=Forest,fontSize=12.sp,fontWeight=FontWeight.SemiBold,modifier=Modifier.clickable{year=today.year;month=today.month;selected=today}.padding(8.dp))
-            Text(if(am)"በዓላት • የኦርቶዶክስ ቀናት" else "HOLIDAYS • ORTHODOX",color=Muted,fontSize=10.sp,modifier=Modifier.padding(8.dp))
         }
         Row(Modifier.fillMaxWidth().padding(vertical=5.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
             Text(if(am)"ዛሬ" else "Today",color=Forest,fontSize=12.sp,fontWeight=FontWeight.SemiBold,modifier=Modifier.clickable{year=today.year;month=today.month;selected=today}.padding(8.dp))
