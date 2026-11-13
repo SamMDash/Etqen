@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.util.TypedValue
 import android.widget.RemoteViews
 import com.ethiopicos.etqen.*
 
@@ -27,10 +28,10 @@ class EtqenMonthWidgetProvider : EtqenWidgetProvider() {
                 cell.setTextViewText(R.id.widget_day_cell, label)
                 if (header) {
                     cell.setTextColor(R.id.widget_day_cell, Color.rgb(187, 216, 200))
-                    cell.setTextSize(R.id.widget_day_cell, 10f)
+                    cell.setTextViewTextSize(R.id.widget_day_cell, TypedValue.COMPLEX_UNIT_SP, 10f)
                 } else {
                     cell.setTextColor(R.id.widget_day_cell, Color.rgb(245, 240, 223))
-                    cell.setTextSize(R.id.widget_day_cell, 12f)
+                    cell.setTextViewTextSize(R.id.widget_day_cell, TypedValue.COMPLEX_UNIT_SP, 12f)
                 }
                 row.addView(R.id.widget_week_row, cell)
             }
@@ -50,7 +51,7 @@ class EtqenMonthWidgetProvider : EtqenWidgetProvider() {
                 val cell = RemoteViews(context.packageName, R.layout.etqen_widget_day_cell)
                 cell.setTextViewText(R.id.widget_day_cell, label)
                 cell.setTextColor(R.id.widget_day_cell, Color.rgb(245, 240, 223))
-                cell.setTextSize(R.id.widget_day_cell, 12f)
+                cell.setTextViewTextSize(R.id.widget_day_cell, TypedValue.COMPLEX_UNIT_SP, 12f)
                 if (label.isNotEmpty() && label.toInt() == today.day) {
                     cell.setInt(R.id.widget_day_cell, "setBackgroundResource", R.drawable.etqen_widget_today_cell)
                     cell.setTextColor(R.id.widget_day_cell, Color.rgb(23, 75, 61))
