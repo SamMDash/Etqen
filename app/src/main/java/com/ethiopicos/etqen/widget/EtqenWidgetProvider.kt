@@ -14,7 +14,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-class EtqenWidgetProvider : AppWidgetProvider() {
+open class EtqenWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         val date = EtCalendar.today()
         val prefs = context.getSharedPreferences("etqen", Context.MODE_PRIVATE)
