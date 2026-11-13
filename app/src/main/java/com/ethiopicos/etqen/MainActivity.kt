@@ -231,6 +231,7 @@ private fun calendarEvents(date:EtDate):List<CalendarEvent> = buildList {
 }
 @Composable private fun CalendarPage(lang:Lang,modifier:Modifier=Modifier) {
     val today=remember { EtCalendar.today() }
+    val context=LocalContext.current
     var year by rememberSaveable { mutableIntStateOf(today.year) }
     var month by rememberSaveable { mutableIntStateOf(today.month) }
     var selected by remember { mutableStateOf<EtDate?>(null) }
@@ -310,7 +311,13 @@ private fun calendarEvents(date:EtDate):List<CalendarEvent> = buildList {
                     Text(event.category.uppercase(),fontSize=10.sp,color=Muted)
                 }
             }},
-            confirmButton={TextButton(onClick={selected=null}){Text(if(am)"ዝጋ" else "Close")}}
+            confirmButton={TextButton(onClick={selected=null}){Text(if(am)"ዝጋ" else "Close")}},
+            dismissButton={TextButton(onClick={
+                val greg=SimpleDateFormat("EEEE, d MMMM yyyy",Locale.getDefault()).format(EtCalendar.to(date))
+                val payload="Etqen • ${EtCalendar.format(date,lang)}\\n$greg"
+                val send=android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT,payload)
+                context.startActivity(android.content.Intent.createChooser(send,if(am)"ቀኑን አጋራ" else "Share date"))
+            }){Text(if(am)"አጋራ" else "Share")}}
         )
     }
 }
