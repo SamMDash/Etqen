@@ -35,11 +35,11 @@ The workflow signs the release APK with the standard debug signing configuration
 A normal third-party Android app cannot change date formatting inside arbitrary apps, Android SystemUI, the lock screen, or Samsung One UI. Etqen provides its own dual-date UI and conversion functionality. Deeper system-wide replacement requires privileged framework/OEM integration and is a separately scoped project.
 
 ## Calendar correctness
-The app delegates calendar field conversion to Android ICU's EthiopicCalendar. Date conversion must be validated on supported Android versions against independently verified Ethiopian calendar references before production use. Movable religious observances are not fabricated or presented as authoritative in this initial release.
+The app delegates calendar field conversion to Android ICU's EthiopicCalendar. Date conversion must be validated on supported Android versions against independently verified Ethiopian calendar references before production use. The movable Orthodox observances currently shown are calculated estimates and must be checked against an authoritative EOTC calendar before liturgical reliance.
 
 
 ## Calendar observances and accuracy
-The calendar includes selected fixed Ethiopian public/Orthodox observances and Bahire Hasab movable observances. The movable sequence is calculated from the Fast of Nineveh; Islamic holidays are intentionally not shown as exact dates because local moon-sighting announcements can differ. Weekly fasting markers are informational and may have feast-day exceptions. Verify church-calendar dates with the relevant EOTC parish/authority for liturgical use.
+The calendar includes selected fixed Ethiopian public/Orthodox observances and Bahire Hasab movable observances. Weekly Wednesday/Friday fasts are not displayed in the month grid or monthly agenda. The movable sequence is calculated from the Fast of Nineveh and remains provisional pending year-by-year validation with an authoritative EOTC calendar. Islamic holidays are not shown as exact dates because local moon-sighting announcements can differ. Verify church-calendar dates with the relevant EOTC parish/authority for liturgical use.
 
 ## Typeface
 English uses the Android system sans-serif family. Amharic currently uses the platform serif fallback. Nyala is a Microsoft typeface; the app does not bundle a redistributed copy without an appropriate font-embedding/redistribution licence. To use Nyala as requested, add a properly licensed `Nyala.ttf` as `app/src/main/res/font/nyala.ttf` and wire it into the Amharic Compose font family.
