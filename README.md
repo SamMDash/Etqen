@@ -7,8 +7,8 @@ Etqen is an offline-first Android application for viewing and converting Ethiopi
 - Ethiopian month calendar with 13th-month/Pagume support
 - Swipe left/right to change months; tap a date for Ethiopian/Gregorian details and observances
 - Fixed Ethiopian public and Orthodox feasts, plus movable Orthodox feasts/fasts calculated from Bahire Hasab
-- Weekly Wednesday/Friday fasting markers and Genna/Timket eve fasting days
-- Three home-screen widgets: dual-date, compact dual-date, and month overview
+- Selected Orthodox feast and fasting observances; weekly Wednesday/Friday fasts are deliberately not shown in the month agenda
+- Three purpose-built home-screen widgets: dual-date at-a-glance, full month overview, and next-observance countdown
 - Resizable widget metadata and a custom Ethiopian-inspired launcher icon
 - Bidirectional Gregorian/Ethiopian date conversion
 - Amharic and English month/weekday labels
@@ -27,7 +27,7 @@ gradle :app:assembleRelease
 ```
 
 ## APK delivery
-GitHub Actions runs tests and builds an APK on pushes to `main`, pull requests, and manual dispatch. The APK is uploaded as a workflow artifact. Push a tag such as `v1.0.0` to publish a GitHub Release containing the APK.
+GitHub Actions runs tests and builds an APK on pushes to `main`, pull requests, and manual dispatch. Pull requests produce a test artifact only; a release is not published until code is merged to `main`. Each successful push to `main` automatically publishes a unique versioned GitHub Release (`v1.0.RUN_NUMBER`). Version tags such as `v1.2.0` also publish releases. To create a manually versioned release, open **Actions → Android build and APK release → Run workflow**, enter a unique version such as `v1.2.0`, and run it. The APK version name and release asset filename use the selected version. Reusing an existing release tag will fail rather than overwrite a previous version.
 
 The workflow signs the release APK with the standard debug signing configuration for convenient testing. **Do not distribute this build as a production Play Store release.** Configure a protected production signing key before publishing.
 
@@ -45,4 +45,4 @@ The calendar includes selected fixed Ethiopian public/Orthodox observances and B
 English uses the Android system sans-serif family. Amharic currently uses the platform serif fallback. Nyala is a Microsoft typeface; the app does not bundle a redistributed copy without an appropriate font-embedding/redistribution licence. To use Nyala as requested, add a properly licensed `Nyala.ttf` as `app/src/main/res/font/nyala.ttf` and wire it into the Amharic Compose font family.
 
 ## Widgets
-The app provides a dual-date widget, a compact widget, and a month overview widget. Android launchers control the actual resize affordance; the providers declare horizontal/vertical resize support and minimum resize dimensions. Some launchers may restrict resizing independently of the app.
+The app provides three distinct widgets: a dual-date glance card, a month-at-a-glance calendar, and a next-observance countdown. Widget refresh intervals and actual resize affordances are controlled partly by Android launchers. Android launchers control the actual resize affordance; the providers declare horizontal/vertical resize support and minimum resize dimensions. Some launchers may restrict resizing independently of the app.
