@@ -314,7 +314,7 @@ private fun calendarEvents(date:EtDate):List<CalendarEvent> = buildList {
             confirmButton={TextButton(onClick={selected=null}){Text(if(am)"ዝጋ" else "Close")}},
             dismissButton={TextButton(onClick={
                 val greg=SimpleDateFormat("EEEE, d MMMM yyyy",Locale.getDefault()).format(EtCalendar.to(date))
-                val payload="Etqen • ${EtCalendar.format(date,lang)}\\n$greg"
+                val payload="Etqen • ${EtCalendar.format(date,lang)}\n$greg"
                 val send=android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT,payload)
                 context.startActivity(android.content.Intent.createChooser(send,if(am)"ቀኑን አጋራ" else "Share date"))
             }){Text(if(am)"አጋራ" else "Share")}}
