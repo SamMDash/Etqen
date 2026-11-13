@@ -59,15 +59,27 @@ jobs:
         run: gradle :app:testDebugUnitTest
       - name: Build release APK
         run: gradle -PreleaseVersion="${{ steps.release.outputs.version }}" -PreleaseVersionCode="${{ github.run_number }}" :app:assembleRelease
-      - name: Rename APK
-        run: cp app/build/outputs/apk/release/app-release.apk "Etqen-${{ steps.release.outputs.version }}.apk"
+      - name: Rename and report APK variants
+        shell: bash
+        run: |
+          shopt -s nullglob
+          apks=(app/build/outputs/apk/release/*.apk)
+          test ${#apks[@]} -gt 0
+          for apk in "${apks[@]}"; do
+            variant="${apk##*/app-}"
+            variant="${variant%-release.apk}"
+            cp "$apk" "Etqen-${{ steps.release.outputs.version }}-${variant}.apk"
+          done
+          echo "Generated APK sizes:"
+          du -h Etqen-*.apk
+          sha256sum Etqen-*.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: etqen-apk-${{ steps.release.outputs.version }}
+          name: etqen-apks-${{ steps.release.outputs.version }}
           path: Etqen-*.apk
           retention-days: 30
       - name: Publish versioned GitHub Release
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')))
+        if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')))
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.release.outputs.version }}
