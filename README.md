@@ -5,9 +5,15 @@ Etqen is an offline-first Android application for viewing and converting Ethiopi
 ## Current app scope
 - Dual-calendar Today screen
 - Ethiopian month calendar with 13th-month/Pagume support
+- Swipe left/right to change months; tap a date for Ethiopian/Gregorian details and observances
+- Fixed Ethiopian public and Orthodox feasts, plus movable Orthodox feasts/fasts calculated from Bahire Hasab
+- Weekly Wednesday/Friday fasting markers and Genna/Timket eve fasting days
+- Three home-screen widgets: dual-date, compact dual-date, and month overview
+- Resizable widget metadata and a custom Ethiopian-inspired launcher icon
 - Bidirectional Gregorian/Ethiopian date conversion
 - Amharic and English month/weekday labels
 - Light and dark appearance
+- Amharic typography fallback and system sans-serif for English
 - Share today's dual-calendar date
 - Android ICU calendar engine using the Africa/Addis_Ababa time zone
 
@@ -30,3 +36,13 @@ A normal third-party Android app cannot change date formatting inside arbitrary 
 
 ## Calendar correctness
 The app delegates calendar field conversion to Android ICU's EthiopicCalendar. Date conversion must be validated on supported Android versions against independently verified Ethiopian calendar references before production use. Movable religious observances are not fabricated or presented as authoritative in this initial release.
+
+
+## Calendar observances and accuracy
+The calendar includes selected fixed Ethiopian public/Orthodox observances and Bahire Hasab movable observances. The movable sequence is calculated from the Fast of Nineveh; Islamic holidays are intentionally not shown as exact dates because local moon-sighting announcements can differ. Weekly fasting markers are informational and may have feast-day exceptions. Verify church-calendar dates with the relevant EOTC parish/authority for liturgical use.
+
+## Typeface
+English uses the Android system sans-serif family. Amharic currently uses the platform serif fallback. Nyala is a Microsoft typeface; the app does not bundle a redistributed copy without an appropriate font-embedding/redistribution licence. To use Nyala as requested, add a properly licensed `Nyala.ttf` as `app/src/main/res/font/nyala.ttf` and wire it into the Amharic Compose font family.
+
+## Widgets
+The app provides a dual-date widget, a compact widget, and a month overview widget. Android launchers control the actual resize affordance; the providers declare horizontal/vertical resize support and minimum resize dimensions. Some launchers may restrict resizing independently of the app.
