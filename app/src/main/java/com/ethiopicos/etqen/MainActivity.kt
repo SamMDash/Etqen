@@ -206,10 +206,21 @@ private fun calendarEvents(date:EtDate):List<CalendarEvent> = buildList {
         4 to gennaDay -> CalendarEvent("ገና","Genna (Christmas)","የልደት በዓል።","Ethiopian Orthodox Christmas.","Orthodox / Public")
         5 to 11 -> CalendarEvent("ጥምቀት","Timket (Epiphany)","የጥምቀት በዓል።","Ethiopian Orthodox Epiphany.","Orthodox / Public")
         6 to 23 -> CalendarEvent("የዓድዋ ድል","Adwa Victory Day","የዓድዋ ድል መታሰቢያ።","Commemoration of the victory at Adwa.","Public")
+        3 to 29 -> CalendarEvent("የብሔረሰቦች ቀን","Nations, Nationalities and Peoples' Day","የብሔረሰቦች ቀን መታሰቢያ።","Ethiopia's Nations, Nationalities and Peoples' Day.","Public")
+        8 to 23 -> CalendarEvent("የሠራተኞች ቀን","International Workers' Day","የሠራተኞች ቀን።","International Workers' Day.","Public")
+        8 to 27 -> CalendarEvent("የአርበኞች ድል ቀን","Patriots' Victory Day","የአርበኞች ድል መታሰቢያ።","Patriots' Victory Day.","Public")
+        9 to 20 -> CalendarEvent("የግንቦት 20 ቀን","Derg Downfall Day","የግንቦት 20 መታሰቢያ።","Derg Downfall Day.","Public")
+        12 to 16 -> CalendarEvent("ፍልሰታ","Filseta (Assumption)","የፍልሰታ በዓል።","Dormition / Assumption of the Virgin Mary.","Orthodox")
         else -> null
     }
     if(fixed!=null) add(fixed)
     orthodoxMovableEvents(date.year)[date.month to date.day]?.let{add(it)}
+    if(date.month==4 && date.day==28) add(CalendarEvent("የገና ጾመ ገኃድ","Genna Eve Fast","የገና ዋዜማ ጾም።","Eve-of-Genna fast day.","Orthodox • Fast"))
+    if(date.month==5 && date.day==10) add(CalendarEvent("የጥምቀት ጾመ ገኃድ","Timket Eve Fast","የጥምቀት ዋዜማ ጾም።","Eve-of-Timket fast day.","Orthodox • Fast"))
+    val weekday=Calendar.getInstance(java.util.TimeZone.getTimeZone("Africa/Addis_Ababa")).run { time=EtCalendar.to(date); get(Calendar.DAY_OF_WEEK) }
+    if((weekday==Calendar.WEDNESDAY || weekday==Calendar.FRIDAY) && isEmpty()) {
+        add(CalendarEvent("የረቡዕ / ዓርብ ጾም","Wednesday / Friday fast","በተለምዶ ረቡዕና ዓርብ የሚጾሙ ቀናት ናቸው፤ የበዓላት ልዩ ሁኔታዎች ሊኖሩ ይችላሉ።","Traditional weekly fasting days; feast-day dispensations may apply.","Orthodox • Weekly fast"))
+    }
 }
 @Composable private fun CalendarPage(lang:Lang,modifier:Modifier=Modifier) {
     val today=remember { EtCalendar.today() }
