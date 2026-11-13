@@ -8,7 +8,6 @@ import android.graphics.Color
 import android.util.TypedValue
 import android.widget.RemoteViews
 import com.ethiopicos.etqen.*
-import kotlin.math.max
 
 class EtqenMonthWidgetProvider : EtqenWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
