@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -154,21 +156,101 @@ class MainActivity : ComponentActivity() {
     Surface(modifier,color=MaterialTheme.colorScheme.surface,shape=RoundedCornerShape(18.dp)) { Column(Modifier.padding(17.dp)) { Text(label,color=Muted,fontSize=12.sp);Spacer(Modifier.height(8.dp));Text(value,fontSize=23.sp,fontWeight=FontWeight.Bold) } }
 }
 
+private data class CalendarEvent(val titleAm:String,val titleEn:String,val detailAm:String,val detailEn:String,val category:String)
+private fun calendarEvents(date:EtDate):List<CalendarEvent> = buildList {
+    val fixed = when(date.month to date.day) {
+        1 to 1 -> CalendarEvent("እንቁጣጣሽ","Ethiopian New Year","የአዲስ ዓመት መጀመሪያ።","Ethiopian New Year; start of the year.","Public / Cultural")
+        1 to 17 -> CalendarEvent("መስቀል","Meskel","የመስቀል በዓል።","Finding of the True Cross.","Orthodox")
+        5 to 29 -> CalendarEvent("ገና","Genna (Christmas)","የልደት በዓል።","Ethiopian Orthodox Christmas.","Orthodox")
+        4 to 11 -> CalendarEvent("ጥምቀት","Timket (Epiphany)","የጥምቀት በዓል።","Ethiopian Orthodox Epiphany.","Orthodox")
+        6 to 23 -> CalendarEvent("የዓድዋ ድል","Adwa Victory Day","የዓድዋ ድል መታሰቢያ።","Commemoration of the victory at Adwa.","Public")
+        else -> null
+    }
+    if(fixed!=null) add(fixed)
+}
 @Composable private fun CalendarPage(lang:Lang,modifier:Modifier=Modifier) {
-    val today=remember { EtCalendar.today() }; var year by rememberSaveable { mutableIntStateOf(today.year) };var month by rememberSaveable { mutableIntStateOf(today.month) }
-    val offset=remember(year,month){EtCalendar.firstDay(year,month)};val count=EtDate.monthLength(year,month);val am=lang==Lang.AM
-    Column(modifier.fillMaxSize().padding(horizontal=18.dp, vertical=12.dp)) {
+    val today=remember { EtCalendar.today() }
+    var year by rememberSaveable { mutableIntStateOf(today.year) }
+    var month by rememberSaveable { mutableIntStateOf(today.month) }
+    var selected by remember { mutableStateOf<EtDate?>(null) }
+    val offset=remember(year,month){EtCalendar.firstDay(year,month)}
+    val count=EtDate.monthLength(year,month)
+    val am=lang==Lang.AM
+    fun moveMonth(delta:Int) {
+        val total=year*13+(month-1)+delta
+        year=Math.floorDiv(total,13); month=Math.floorMod(total,13)+1
+    }
+    val cells:List<Int?> = List(offset){null}+(1..count).map{it}
+    Column(modifier.fillMaxSize().padding(horizontal=16.dp,vertical=10.dp)) {
         Row(verticalAlignment=Alignment.CenterVertically) {
-            IconButton(onClick={if(month==1){month=13;year--}else month--}){Icon(Icons.Default.ChevronLeft,"Previous month")}
-            Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally){Text(if(am)EtCalendar.monthsAm[month-1] else EtCalendar.monthsEn[month-1],fontSize=21.sp,fontWeight=FontWeight.Bold);Text(year.toString(),color=Muted)}
-            IconButton(onClick={if(month==13){month=1;year++}else month++}){Icon(Icons.Default.ChevronRight,"Next month")}
+            IconButton(onClick={moveMonth(-1)}){Icon(Icons.Default.ChevronLeft,if(am)"ያለፈው ወር" else "Previous month")}
+            Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally) {
+                Text(if(am)EtCalendar.monthsAm[month-1] else EtCalendar.monthsEn[month-1],fontSize=22.sp,fontWeight=FontWeight.Bold)
+                Text("$year E.C.",color=Muted,fontSize=12.sp)
+            }
+            IconButton(onClick={moveMonth(1)}){Icon(Icons.Default.ChevronRight,if(am)"ቀጣይ ወር" else "Next month")}
         }
-        Row(Modifier.fillMaxWidth().padding(vertical=12.dp)){(if(am)EtCalendar.daysAm else EtCalendar.daysEn).forEach{Text(it,Modifier.weight(1f),textAlign=TextAlign.Center,fontSize=11.sp,color=Muted)}}
-        val cells: List<Int?> = List(offset) { null } + (1..count).map { it }
-        LazyVerticalGrid(GridCells.Fixed(7),modifier=Modifier.weight(1f),userScrollEnabled=false) {
-            items(cells){d->Box(Modifier.aspectRatio(1f).padding(3.dp),contentAlignment=Alignment.Center){if(d!=null){val selected=d==today.day&&month==today.month&&year==today.year;Surface(shape=CircleShape,color=if(selected)Forest else Color.Transparent,modifier=Modifier.size(40.dp)){Box(contentAlignment=Alignment.Center){Text(d.toString(),color=if(selected)Color.White else MaterialTheme.colorScheme.onSurface,fontWeight=if(selected)FontWeight.Bold else FontWeight.Normal)}}}}}
+        Row(Modifier.fillMaxWidth().padding(top=6.dp,bottom=10.dp),horizontalArrangement=Arrangement.SpaceBetween) {
+            Text(if(am)"ዛሬ" else "Today",color=Forest,fontSize=12.sp,fontWeight=FontWeight.SemiBold,modifier=Modifier.clickable{year=today.year;month=today.month;selected=today}.padding(8.dp))
+            Text(if(am)"በዓላት • የኦርቶዶክስ ቀናት" else "HOLIDAYS • ORTHODOX",color=Muted,fontSize=10.sp,modifier=Modifier.padding(8.dp))
         }
-        Text(if(am)"ጳጉሜ 5/6 ቀናት አሉት" else "Pagume has 5 or 6 days depending on the Ethiopian leap year.",fontSize=12.sp,color=Muted,modifier=Modifier.padding(8.dp))
+        Row(Modifier.fillMaxWidth().padding(vertical=7.dp)){(if(am)EtCalendar.daysAm else EtCalendar.daysEn).forEach{Text(it,Modifier.weight(1f),textAlign=TextAlign.Center,fontSize=11.sp,color=Muted,fontWeight=FontWeight.Medium)}}
+        LazyVerticalGrid(
+            columns=GridCells.Fixed(7),
+            modifier=Modifier.weight(1f).pointerInput(year,month) {
+                var distance=0f
+                detectHorizontalDragGestures(
+                    onHorizontalDrag={change,dragAmount->change.consume();distance+=dragAmount},
+                    onDragEnd={if(distance>55f)moveMonth(-1) else if(distance < -55f)moveMonth(1);distance=0f},
+                    onDragCancel={distance=0f}
+                )
+            },
+            userScrollEnabled=false
+        ) {
+            items(cells){day->
+                Box(Modifier.aspectRatio(0.88f).padding(2.dp),contentAlignment=Alignment.Center) {
+                    if(day!=null) {
+                        val date=EtDate(year,month,day)
+                        val isToday=date==today
+                        val events=calendarEvents(date)
+                        val isSelected=selected==date
+                        Surface(onClick={selected=date},shape=RoundedCornerShape(14.dp),
+                            color=when { isSelected -> MaterialTheme.colorScheme.secondaryContainer; isToday -> Forest; else -> Color.Transparent },
+                            modifier=Modifier.fillMaxSize()) {
+                            Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+                                Text(day.toString(),fontSize=16.sp,fontWeight=if(isToday||isSelected)FontWeight.Bold else FontWeight.Normal,
+                                    color=if(isToday)Color.White else MaterialTheme.colorScheme.onSurface)
+                                if(events.isNotEmpty()) Box(Modifier.padding(top=2.dp).size(5.dp).background(if(isToday)Color.White else Color(0xFFB88732),CircleShape))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.fillMaxWidth().padding(top=8.dp)) {
+            Box(Modifier.size(7.dp).background(Forest,CircleShape));Text(if(am)" ዛሬ" else " Today",fontSize=10.sp,color=Muted)
+            Spacer(Modifier.width(16.dp));Box(Modifier.size(7.dp).background(Color(0xFFB88732),CircleShape));Text(if(am)" በዓል" else " Feast / holiday",fontSize=10.sp,color=Muted)
+        }
+        val monthEvents=(1..count).flatMap{d->calendarEvents(EtDate(year,month,d)).map{d to it}}
+        if(monthEvents.isNotEmpty()) {
+            Text(if(am)"በዚህ ወር የሚከበሩ በዓላት" else "THIS MONTH",fontWeight=FontWeight.SemiBold,fontSize=13.sp,modifier=Modifier.padding(top=10.dp,bottom=4.dp))
+            monthEvents.forEach{(d,event)->Text("$d • ${if(am)event.titleAm else event.titleEn}",fontSize=12.sp,color=Forest,modifier=Modifier.fillMaxWidth().clickable{selected=EtDate(year,month,d)}.padding(vertical=3.dp))}
+        }
+    }
+    selected?.let{date->
+        val events=calendarEvents(date)
+        AlertDialog(onDismissRequest={selected=null},title={Text(EtCalendar.format(date,lang),fontWeight=FontWeight.Bold)},
+            text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                Text(SimpleDateFormat("EEEE, d MMMM yyyy",Locale.getDefault()).format(EtCalendar.to(date)),color=Muted,fontSize=13.sp)
+                if(events.isEmpty()) Text(if(am)"በዚህ ቀን ቋሚ በዓል አልተመዘገበም።" else "No fixed holiday is listed for this date.",fontSize=13.sp)
+                events.forEach{event->
+                    Text(if(am)event.titleAm else event.titleEn,fontWeight=FontWeight.Bold,color=Forest)
+                    Text(if(am)event.detailAm else event.detailEn,fontSize=13.sp)
+                    Text(event.category.uppercase(),fontSize=10.sp,color=Muted)
+                }
+            }},
+            confirmButton={TextButton(onClick={selected=null}){Text(if(am)"ዝጋ" else "Close")}}
+        )
     }
 }
 
