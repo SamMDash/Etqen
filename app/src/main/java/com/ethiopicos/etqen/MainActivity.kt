@@ -203,6 +203,13 @@ private fun calendarEvents(date:EtDate):List<CalendarEvent> = buildList {
     val fixed = when(date.month to date.day) {
         1 to 1 -> CalendarEvent("እንቁጣጣሽ","Ethiopian New Year","የአዲስ ዓመት መጀመሪያ።","Ethiopian New Year; start of the year.","Public / Cultural")
         1 to 17 -> CalendarEvent("መስቀል","Meskel","የመስቀል በዓል።","Finding of the True Cross.","Orthodox / Public")
+        2 to 5 -> CalendarEvent("አቡነ ገብረ መንፈስ ቅዱስ","Abune Gebre Menfes Kidus","የቅዱሱ መታሰቢያ።","Commemoration of Abune Gebre Menfes Kidus.","Orthodox")
+        2 to 14 -> CalendarEvent("አቡነ አረጋዊ","Abune Aregawi","የቅዱሱ መታሰቢያ።","Commemoration of Abune Aregawi.","Orthodox")
+        3 to 21 -> CalendarEvent("ጽዮን ማርያም","Tsion Mariam","የጽዮን ማርያም በዓል።","Tsion Mariam feast.","Orthodox")
+        5 to 12 -> CalendarEvent("ቃና ዘገሊላ","Kana Zegelila","የቃና ዘገሊላ በዓል።","Wedding at Cana.","Orthodox")
+        6 to 16 -> CalendarEvent("ኪዳነ ምሕረት","Kidane Mihret","የኪዳነ ምሕረት በዓል።","Kidane Mihret feast.","Orthodox")
+        7 to 29 -> CalendarEvent("ብሥራት","Bisrat (Annunciation)","የብሥራት በዓል።","Annunciation.","Orthodox")
+        9 to 1 -> CalendarEvent("ልደታ ለማርያም","Lideta Mariam","የማርያም ልደት በዓል።","Nativity of the Virgin Mary.","Orthodox")
         4 to gennaDay -> CalendarEvent("ገና","Genna (Christmas)","የልደት በዓል።","Ethiopian Orthodox Christmas.","Orthodox / Public")
         5 to 11 -> CalendarEvent("ጥምቀት","Timket (Epiphany)","የጥምቀት በዓል።","Ethiopian Orthodox Epiphany.","Orthodox / Public")
         6 to 23 -> CalendarEvent("የዓድዋ ድል","Adwa Victory Day","የዓድዋ ድል መታሰቢያ።","Commemoration of the victory at Adwa.","Public")
