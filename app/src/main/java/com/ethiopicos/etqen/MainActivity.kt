@@ -6,20 +6,11 @@ import android.icu.util.ULocale
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,6 +40,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -231,72 +223,76 @@ fun calendarEvents(date:EtDate):List<CalendarEvent> = buildList {
     if(date.month==4 && date.day==28) add(CalendarEvent("የገና ጾመ ገኃድ","Genna Eve Fast","የገና ዋዜማ ጾም።","Eve-of-Genna fast day.","Orthodox • Fast"))
     if(date.month==5 && date.day==10) add(CalendarEvent("የጥምቀት ጾመ ገኃድ","Timket Eve Fast","የጥምቀት ዋዜማ ጾም።","Eve-of-Timket fast day.","Orthodox • Fast"))
 }
+private const val CALENDAR_INITIAL_PAGE = 1000
+
+private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
+    val absolute = start.year * 13 + start.month - 1 + offset
+    return EtDate(Math.floorDiv(absolute, 13), Math.floorMod(absolute, 13) + 1, 1)
+}
+
 @Composable private fun CalendarPage(lang:Lang,modifier:Modifier=Modifier) {
-    val today=remember { EtCalendar.today() }
-    val context=LocalContext.current
-    var year by rememberSaveable { mutableIntStateOf(today.year) }
-    var month by rememberSaveable { mutableIntStateOf(today.month) }
+    val today = remember { EtCalendar.today() }
+    val am = lang == Lang.AM
+    val pagerState = rememberPagerState(initialPage = CALENDAR_INITIAL_PAGE, pageCount = { 2001 })
+    val scope = rememberCoroutineScope()
+    val monthOffset by remember { derivedStateOf { pagerState.currentPage - CALENDAR_INITIAL_PAGE } }
+    val visibleMonth = remember(monthOffset, today) { monthAtOffset(today, monthOffset) }
     var selected by remember { mutableStateOf<EtDate?>(null) }
-    var slideDirection by remember { mutableIntStateOf(1) }
-    val count=EtDate.monthLength(year,month)
-    val am=lang==Lang.AM
-    fun moveMonth(delta:Int) {
-        slideDirection=delta
-        val total=year*13+(month-1)+delta
-        year=Math.floorDiv(total,13); month=Math.floorMod(total,13)+1
-    }
+    val context = LocalContext.current
+
     Column(modifier.fillMaxSize().padding(horizontal=16.dp,vertical=10.dp)) {
         Row(verticalAlignment=Alignment.CenterVertically) {
-            IconButton(onClick={moveMonth(-1)}){Icon(Icons.Default.ChevronLeft,if(am)"ያለፈው ወር" else "Previous month")}
-            Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally) {
-                Text(if(am)EtCalendar.monthsAm[month-1] else EtCalendar.monthsEn[month-1],fontSize=22.sp,fontWeight=FontWeight.Bold)
-                Text("$year E.C.",color=Muted,fontSize=12.sp)
+            IconButton(onClick={ scope.launch { pagerState.animateScrollToPage((pagerState.currentPage - 1).coerceAtLeast(0)) } }) {
+                Icon(Icons.Default.ChevronLeft,if(am)"ያለፈው ወር" else "Previous month")
             }
-            IconButton(onClick={moveMonth(1)}){Icon(Icons.Default.ChevronRight,if(am)"ቀጣይ ወር" else "Next month")}
+            Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally) {
+                Text(EtCalendar.month(visibleMonth,lang),fontSize=22.sp,fontWeight=FontWeight.Bold)
+                Text(visibleMonth.year.toString() + " E.C.",color=Muted,fontSize=12.sp)
+            }
+            IconButton(onClick={ scope.launch { pagerState.animateScrollToPage((pagerState.currentPage + 1).coerceAtMost(2000)) } }) {
+                Icon(Icons.Default.ChevronRight,if(am)"ቀጣይ ወር" else "Next month")
+            }
         }
         Row(Modifier.fillMaxWidth().padding(vertical=5.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-            Text(if(am)"ዛሬ" else "Today",color=Forest,fontSize=12.sp,fontWeight=FontWeight.SemiBold,modifier=Modifier.clickable{year=today.year;month=today.month;selected=today}.padding(8.dp))
+            Text(if(am)"ዛሬ" else "Today",color=Forest,fontSize=12.sp,fontWeight=FontWeight.SemiBold,
+                modifier=Modifier.clickable { scope.launch { pagerState.animateScrollToPage(CALENDAR_INITIAL_PAGE) }; selected=today }.padding(8.dp))
             Text(if(am)"በዓላት • የኦርቶዶክስ ቀናት" else "HOLIDAYS • ORTHODOX",color=Muted,fontSize=10.sp)
         }
-        AnimatedContent(
-            targetState=year to month,
-            modifier=Modifier.weight(1f).fillMaxWidth().pointerInput(year,month) {
-                var distance=0f
-                detectHorizontalDragGestures(
-                    onHorizontalDrag={change,dragAmount->change.consume();distance+=dragAmount},
-                    onDragEnd={if(distance>55f)moveMonth(-1) else if(distance < -55f)moveMonth(1);distance=0f},
-                    onDragCancel={distance=0f}
-                )
-            },
-            transitionSpec={
-                val forward=slideDirection>0
-                (slideInHorizontally { width -> if(forward) width else -width } + fadeIn()) togetherWith
-                    (slideOutHorizontally { width -> if(forward) -width else width } + fadeOut())
-            },
-            label="ethiopian-month-transition"
-        ) { target ->
-            val shownYear=target.first
-            val shownMonth=target.second
-            val monthDays=EtDate.monthLength(shownYear,shownMonth)
-            val monthCells: List<Int?> =List(EtCalendar.firstDay(shownYear,shownMonth)){null}+(1..monthDays).map{it}
+
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            beyondViewportPageCount = 1
+        ) { page ->
+            val pageMonth = remember(page, today) { monthAtOffset(today, page - CALENDAR_INITIAL_PAGE) }
+            val shownYear = pageMonth.year
+            val shownMonth = pageMonth.month
+            val monthDays = EtDate.monthLength(shownYear,shownMonth)
+            val firstWeekday = EtCalendar.firstDay(shownYear,shownMonth)
+            val cellCount = ((firstWeekday + monthDays + 6) / 7) * 7
+
             Column(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth().padding(vertical=7.dp)) {
                     (if(am)EtCalendar.daysAm else EtCalendar.daysEn).forEach {
                         Text(it,Modifier.weight(1f),textAlign=TextAlign.Center,fontSize=11.sp,color=Muted,fontWeight=FontWeight.Medium)
                     }
                 }
-                monthCells.chunked(7).forEach { week ->
+                (0 until cellCount step 7).forEach { rowStart ->
                     Row(Modifier.fillMaxWidth().height(46.dp)) {
-                        week.forEach { day ->
+                        (rowStart until rowStart + 7).forEach { index ->
+                            val day = index - firstWeekday + 1
                             Box(Modifier.weight(1f).fillMaxHeight().padding(2.dp),contentAlignment=Alignment.Center) {
-                                if(day!=null) {
-                                    val date=EtDate(shownYear,shownMonth,day)
-                                    val isToday=date==today
-                                    val events=calendarEvents(date)
-                                    val isSelected=selected==date
-                                    Surface(onClick={selected=date},shape=RoundedCornerShape(12.dp),
+                                if(day in 1..monthDays) {
+                                    val date = EtDate(shownYear,shownMonth,day)
+                                    val isToday = date == today
+                                    val isSelected = selected == date
+                                    val events = calendarEvents(date)
+                                    Surface(
+                                        onClick={selected=date},
+                                        shape=RoundedCornerShape(12.dp),
                                         color=when { isSelected -> MaterialTheme.colorScheme.secondaryContainer; isToday -> Forest; else -> Color.Transparent },
-                                        modifier=Modifier.fillMaxSize()) {
+                                        modifier=Modifier.fillMaxSize()
+                                    ) {
                                         Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
                                             Text(day.toString(),fontSize=16.sp,fontWeight=if(isToday||isSelected)FontWeight.Bold else FontWeight.Normal,
                                                 color=if(isToday)Color.White else MaterialTheme.colorScheme.onSurface)
@@ -306,28 +302,34 @@ fun calendarEvents(date:EtDate):List<CalendarEvent> = buildList {
                                 }
                             }
                         }
-                        repeat(7-week.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
         }
+
         Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.fillMaxWidth().padding(top=8.dp)) {
             Box(Modifier.size(7.dp).background(Forest,CircleShape));Text(if(am)" ዛሬ" else " Today",fontSize=10.sp,color=Muted)
             Spacer(Modifier.width(16.dp));Box(Modifier.size(7.dp).background(Color(0xFFB88732),CircleShape));Text(if(am)" በዓል" else " Feast / holiday",fontSize=10.sp,color=Muted)
         }
-        val monthEvents=(1..count).flatMap{d->calendarEvents(EtDate(year,month,d)).map{d to it}}
+        val monthEvents = (1..EtDate.monthLength(visibleMonth.year,visibleMonth.month)).flatMap { day ->
+            calendarEvents(EtDate(visibleMonth.year,visibleMonth.month,day)).map { day to it }
+        }
         if(monthEvents.isNotEmpty()) {
             Text(if(am)"በዚህ ወር የሚከበሩ በዓላት" else "THIS MONTH",fontWeight=FontWeight.SemiBold,fontSize=13.sp,modifier=Modifier.padding(top=10.dp,bottom=4.dp))
-            monthEvents.forEach{(d,event)->Text("$d • ${if(am)event.titleAm else event.titleEn}",fontSize=12.sp,color=Forest,modifier=Modifier.fillMaxWidth().clickable{selected=EtDate(year,month,d)}.padding(vertical=3.dp))}
+            monthEvents.forEach { (day,event) ->
+                Text(day.toString() + " • " + (if(am)event.titleAm else event.titleEn),fontSize=12.sp,color=Forest,
+                    modifier=Modifier.fillMaxWidth().clickable { selected=EtDate(visibleMonth.year,visibleMonth.month,day) }.padding(vertical=3.dp))
+            }
         }
     }
-    selected?.let{date->
-        val events=calendarEvents(date)
+
+    selected?.let { date ->
+        val events = calendarEvents(date)
         AlertDialog(onDismissRequest={selected=null},title={Text(EtCalendar.format(date,lang),fontWeight=FontWeight.Bold)},
             text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 Text(SimpleDateFormat("EEEE, d MMMM yyyy",Locale.getDefault()).format(EtCalendar.to(date)),color=Muted,fontSize=13.sp)
                 if(events.isEmpty()) Text(if(am)"በዚህ ቀን ቋሚ በዓል አልተመዘገበም።" else "No fixed holiday is listed for this date.",fontSize=13.sp)
-                events.forEach{event->
+                events.forEach { event ->
                     Text(if(am)event.titleAm else event.titleEn,fontWeight=FontWeight.Bold,color=Forest)
                     Text(if(am)event.detailAm else event.detailEn,fontSize=13.sp)
                     Text(event.category.uppercase(),fontSize=10.sp,color=Muted)
@@ -335,8 +337,8 @@ fun calendarEvents(date:EtDate):List<CalendarEvent> = buildList {
             }},
             confirmButton={TextButton(onClick={selected=null}){Text(if(am)"ዝጋ" else "Close")}},
             dismissButton={TextButton(onClick={
-                val greg=SimpleDateFormat("EEEE, d MMMM yyyy",Locale.getDefault()).format(EtCalendar.to(date))
-                val payload="Etqen • ${EtCalendar.format(date,lang)}\n$greg"
+                val gregorian=SimpleDateFormat("EEEE, d MMMM yyyy",Locale.getDefault()).format(EtCalendar.to(date))
+                val payload="Etqen • " + EtCalendar.format(date,lang) + "\n" + gregorian
                 val send=android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT,payload)
                 context.startActivity(android.content.Intent.createChooser(send,if(am)"ቀኑን አጋራ" else "Share date"))
             }){Text(if(am)"አጋራ" else "Share")}}
