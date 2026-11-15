@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application android:allowBackup="true" android:label="Etqen" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:supportsRtl="true" android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
@@ -11,5 +11,5 @@
         <receiver android:name=".widget.EtqenMonthWidgetProvider" android:exported="true" android:label="Etqen month calendar"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/etqen_month_widget_info"/></receiver>
         <receiver android:name=".widget.EtqenTodayDateWidgetProvider" android:exported="true" android:label="Etqen today date"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/etqen_today_date_widget_info"/></receiver>
         <receiver android:name=".widget.EtqenNextEventWidgetProvider" android:exported="true" android:label="Etqen next observance"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/etqen_next_event_widget_info"/></receiver>
-    </application>
+        <receiver android:name=".CalendarRefreshReceiver" android:enabled="true" android:exported="false">\n            <intent-filter>\n                <action android:name="android.intent.action.BOOT_COMPLETED"/>\n                <action android:name="android.intent.action.DATE_CHANGED"/>\n                <action android:name="android.intent.action.TIME_SET"/>\n                <action android:name="android.intent.action.TIMEZONE_CHANGED"/>\n                <action android:name="com.ethiopicos.etqen.ACTION_DAILY_REFRESH"/>\n            </intent-filter>\n        </receiver>\n    </application>
 </manifest>
