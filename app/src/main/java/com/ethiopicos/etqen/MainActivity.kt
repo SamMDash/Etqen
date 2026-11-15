@@ -480,6 +480,21 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                         AppointmentStore.save(context,appointments)
                     }) { Text(if(am)"ቀጠሮውን ሰርዝ" else "Delete appointment",color=MaterialTheme.colorScheme.error) }
                 }
+                if (isTemporarilyMarked || dayAppointments.isNotEmpty()) {
+                    TextButton(onClick = {
+                        val cardItems = if (dayAppointments.isNotEmpty()) dayAppointments else listOf(
+                            PlannedAppointment(
+                                id = "temporary-" + date.year + "-" + date.month + "-" + date.day,
+                                title = "",
+                                referenceMillis = EtCalendar.to(date).time,
+                                weeks = 0,
+                                weekday = null,
+                                targetMillis = EtCalendar.to(date).time
+                            )
+                        )
+                        createCard(cardItems)
+                    }) { Text(if(am) "የቀን ካርድ ፍጠር" else "Create date card") }
+                }
                 TextButton(onClick={plannerReference=date;showAppointmentPlanner=true;selected=null}) {
                     Text(if(am)"ከዚህ ቀን ቀጠሮ ያቅዱ" else "Plan an appointment from this date")
                 }
