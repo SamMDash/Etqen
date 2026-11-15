@@ -323,6 +323,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
     val createCard: (List<PlannedAppointment>) -> Unit = { items ->
         try {
             cardToShare = AppointmentCardExporter.saveCard(context, items, lang)
+            selected = null
             Toast.makeText(context, if (am) "ካርዱ በPictures/Etqen ተቀምጧል" else "Card saved to Pictures/Etqen", Toast.LENGTH_LONG).show()
         } catch (error: Exception) {
             Toast.makeText(context, error.message ?: "Could not save card", Toast.LENGTH_LONG).show()
