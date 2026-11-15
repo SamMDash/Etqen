@@ -211,7 +211,10 @@ fun AppointmentPlannerDialog(
             }
         },
         confirmButton = {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
                 TextButton(
                     enabled = validWeeks,
                     onClick = {
@@ -258,11 +261,12 @@ fun AppointmentPlannerDialog(
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) { Text(if (am) "በቋሚነት አስቀምጥ" else "Save permanently") }
+                TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (am) "ሰርዝ" else "Cancel")
+                }
             }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(if (am) "ሰርዝ" else "Cancel") }
-        }
+        dismissButton = {}
     )
 
     if (showReferencePicker) {
