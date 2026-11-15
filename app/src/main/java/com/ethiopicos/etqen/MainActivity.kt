@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.icu.util.EthiopicCalendar
@@ -318,6 +319,15 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
     var appointments by remember { mutableStateOf(AppointmentStore.load(context)) }
     var showAppointmentPlanner by remember { mutableStateOf(false) }
     var plannerReference by remember { mutableStateOf(today) }
+    var cardToShare by remember { mutableStateOf<Uri?>(null) }
+    val createCard: (List<PlannedAppointment>) -> Unit = { items ->
+        try {
+            cardToShare = AppointmentCardExporter.saveCard(context, items, lang)
+            Toast.makeText(context, if (am) "ካርዱ በPictures/Etqen ተቀምጧል" else "Card saved to Pictures/Etqen", Toast.LENGTH_LONG).show()
+        } catch (error: Exception) {
+            Toast.makeText(context, error.message ?: "Could not save card", Toast.LENGTH_LONG).show()
+        }
+    }
 
     Column(modifier.fillMaxSize().padding(horizontal=16.dp,vertical=10.dp)) {
         Row(verticalAlignment=Alignment.CenterVertically) {
@@ -340,11 +350,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
             }
             if (appointments.isNotEmpty()) {
                 TextButton(onClick = {
-                    try {
-                        AppointmentCardExporter.saveAndShare(context, appointments, lang)
-                    } catch (error: Exception) {
-                        Toast.makeText(context, error.message ?: "Could not create schedule card", Toast.LENGTH_LONG).show()
-                    }
+                    createCard(appointments)
                 }) { Text(if(am) "የቀጠሮ ዝርዝር ካርድ" else "Schedule card") }
             }
         }
