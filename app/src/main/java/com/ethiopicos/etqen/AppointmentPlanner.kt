@@ -1,7 +1,7 @@
 package com.ethiopicos.etqen
 
 import android.content.Context
-import android.icu.util.Calendar as IcuCalendar
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -113,6 +113,7 @@ fun AppointmentPlannerDialog(
     lang: Lang,
     initialReferenceDate: EtDate,
     onDismiss: () -> Unit,
+    onTemporaryMark: (EtDate) -> Unit,
     onSaved: () -> Unit
 ) {
     val context = LocalContext.current
@@ -210,23 +211,54 @@ fun AppointmentPlannerDialog(
             }
         },
         confirmButton = {
-            Button(
-                enabled = validWeeks,
-                onClick = {
-                    val referenceMillis = EtCalendar.to(referenceDate).time
-                    val targetDate = AppointmentCalculator.calculate(referenceDate, parsedWeeks!!, weekday)
-                    val appointment = PlannedAppointment(
-                        id = java.util.UUID.randomUUID().toString(),
-                        title = title.trim().ifBlank { if (am) "ቀጠሮ" else "Appointment" },
-                        referenceMillis = referenceMillis,
-                        weeks = parsedWeeks,
-                        weekday = weekday,
-                        targetMillis = targetDate.time
-                    )
-                    AppointmentStore.save(context, AppointmentStore.load(context) + appointment)
-                    onSaved()
-                }
-            ) { Text(if (am) "አስቀምጥ" else "Save appointment") }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                TextButton(
+                    enabled = validWeeks,
+                    onClick = {
+                        targetEt?.let { onTemporaryMark(it); onDismiss() }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(if (am) "ለጊዜው ምልክት አድርግ" else "Mark date temporarily") }
+                TextButton(
+                    enabled = validWeeks,
+                    onClick = {
+                        if (target != null) {
+                            val draft = PlannedAppointment(
+                                id = java.util.UUID.randomUUID().toString(),
+                                title = title.trim().ifBlank { if (am) "ቀጠሮ" else "Appointment" },
+                                referenceMillis = EtCalendar.to(referenceDate).time,
+                                weeks = parsedWeeks!!,
+                                weekday = weekday,
+                                targetMillis = target.time
+                            )
+                            try {
+                                AppointmentCardExporter.saveAndShare(context, listOf(draft), lang)
+                            } catch (error: Exception) {
+                                Toast.makeText(context, error.message ?: "Could not create image", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(if (am) "የቀጠሮ ካርድ ፍጠር" else "Create appointment card") }
+                Button(
+                    enabled = validWeeks,
+                    onClick = {
+                        val referenceMillis = EtCalendar.to(referenceDate).time
+                        val targetDate = AppointmentCalculator.calculate(referenceDate, parsedWeeks!!, weekday)
+                        val appointment = PlannedAppointment(
+                            id = java.util.UUID.randomUUID().toString(),
+                            title = title.trim().ifBlank { if (am) "ቀጠሮ" else "Appointment" },
+                            referenceMillis = referenceMillis,
+                            weeks = parsedWeeks,
+                            weekday = weekday,
+                            targetMillis = targetDate.time
+                        )
+                        AppointmentStore.save(context, AppointmentStore.load(context) + appointment)
+                        onSaved()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(if (am) "በቋሚነት አስቀምጥ" else "Save permanently") }
+            }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(if (am) "ሰርዝ" else "Cancel") }
