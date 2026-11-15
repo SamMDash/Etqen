@@ -89,6 +89,7 @@ object ObservanceReminders {
 
     private fun cancelAll(context: Context) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val notifications = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val zone = TimeZone.getTimeZone("Africa/Addis_Ababa")
         val day = Calendar.getInstance(zone).apply {
             set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
@@ -104,11 +105,11 @@ object ObservanceReminders {
                     context, requestCode, intent,
                     PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
                 )?.let { alarmManager.cancel(it); it.cancel() }
+                // Cancel only this observance's notification; keep the persistent date notification.
+                notifications.cancel(requestCode)
             }
             day.add(Calendar.DAY_OF_YEAR, 1)
         }
-        (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
-            .cancelAll()
     }
 
     private fun createChannel(context: Context) {
