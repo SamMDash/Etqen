@@ -313,6 +313,9 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
     val visibleMonth = remember(monthOffset, today) { monthAtOffset(today, monthOffset) }
     var selected by remember { mutableStateOf<EtDate?>(null) }
     val context = LocalContext.current
+    var appointments by remember { mutableStateOf(AppointmentStore.load(context)) }
+    var showAppointmentPlanner by remember { mutableStateOf(false) }
+    var plannerReference by remember { mutableStateOf(today) }
 
     Column(modifier.fillMaxSize().padding(horizontal=16.dp,vertical=10.dp)) {
         Row(verticalAlignment=Alignment.CenterVertically) {
@@ -330,7 +333,9 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
         Row(Modifier.fillMaxWidth().padding(vertical=5.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
             Text(if(am)"ዛሬ" else "Today",color=Forest,fontSize=12.sp,fontWeight=FontWeight.SemiBold,
                 modifier=Modifier.clickable { scope.launch { pagerState.animateScrollToPage(CALENDAR_INITIAL_PAGE) }; selected=today }.padding(8.dp))
-            Text(if(am)"በዓላት • የኦርቶዶክስ ቀናት" else "HOLIDAYS • ORTHODOX",color=Muted,fontSize=10.sp)
+            TextButton(onClick={ plannerReference=selected ?: today; showAppointmentPlanner=true }) {
+                Text(if(am)"ቀጠሮ ያቅዱ" else "Plan appointment")
+            }
         }
 
         HorizontalPager(
@@ -377,7 +382,10 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                                         Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
                                             Text(day.toString(),fontSize=16.sp,fontWeight=if(isToday||isSelected)FontWeight.Bold else FontWeight.Normal,
                                                 color=if(isToday)Color.White else MaterialTheme.colorScheme.onSurface)
-                                            if(events.isNotEmpty()) Box(Modifier.padding(top=2.dp).size(5.dp).background(if(isToday)Color.White else Color(0xFFB88732),CircleShape))
+                                            Row(Modifier.padding(top=2.dp),horizontalArrangement=Arrangement.spacedBy(3.dp),verticalAlignment=Alignment.CenterVertically) {
+                                                if(events.isNotEmpty()) Box(Modifier.size(5.dp).background(if(isToday)Color.White else Color(0xFFB88732),CircleShape))
+                                                if(appointments.any { it.targetDate == date }) Box(Modifier.size(5.dp).background(if(isToday)Color(0xFFE8D5FF) else Color(0xFF8A55B5),CircleShape))
+                                            }
                                         }
                                     }
                                 }
@@ -391,10 +399,12 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
         Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.fillMaxWidth().padding(top=8.dp)) {
             Box(Modifier.size(7.dp).background(Forest,CircleShape));Text(if(am)" ዛሬ" else " Today",fontSize=10.sp,color=Muted)
             Spacer(Modifier.width(16.dp));Box(Modifier.size(7.dp).background(Color(0xFFB88732),CircleShape));Text(if(am)" በዓል" else " Feast / holiday",fontSize=10.sp,color=Muted)
+            Spacer(Modifier.width(12.dp));Box(Modifier.size(7.dp).background(Color(0xFF8A55B5),CircleShape));Text(if(am)" ቀጠሮ" else " Appointment",fontSize=10.sp,color=Muted)
         }
         val monthEvents = (1..EtDate.monthLength(visibleMonth.year,visibleMonth.month)).flatMap { day ->
             calendarEvents(EtDate(visibleMonth.year,visibleMonth.month,day)).map { day to it }
         }
+        val monthAppointments = appointments.filter { it.targetDate.year==visibleMonth.year && it.targetDate.month==visibleMonth.month }
         if(monthEvents.isNotEmpty()) {
             Text(if(am)"በዚህ ወር የሚከበሩ በዓላት" else "THIS MONTH",fontWeight=FontWeight.SemiBold,fontSize=13.sp,modifier=Modifier.padding(top=10.dp,bottom=4.dp))
             monthEvents.forEach { (day,event) ->
@@ -402,18 +412,41 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                     modifier=Modifier.fillMaxWidth().clickable { selected=EtDate(visibleMonth.year,visibleMonth.month,day) }.padding(vertical=3.dp))
             }
         }
+        if(monthAppointments.isNotEmpty()) {
+            Text(if(am)"በዚህ ወር ቀጠሮዎች" else "APPOINTMENTS THIS MONTH",fontWeight=FontWeight.SemiBold,fontSize=13.sp,modifier=Modifier.padding(top=10.dp,bottom=4.dp))
+            monthAppointments.sortedBy { it.targetMillis }.forEach { appointment ->
+                Text("${appointment.targetDate.day} • ${appointment.title}",fontSize=12.sp,color=Color(0xFF8A55B5),
+                    modifier=Modifier.fillMaxWidth().clickable { selected=appointment.targetDate }.padding(vertical=3.dp))
+            }
+        }
     }
 
     selected?.let { date ->
         val events = calendarEvents(date)
+        val dayAppointments = appointments.filter { it.targetDate == date }
         AlertDialog(onDismissRequest={selected=null},title={Text(EtCalendar.format(date,lang),fontWeight=FontWeight.Bold)},
             text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 Text(SimpleDateFormat("EEEE, d MMMM yyyy",Locale.getDefault()).format(EtCalendar.to(date)),color=Muted,fontSize=13.sp)
-                if(events.isEmpty()) Text(if(am)"በዚህ ቀን ቋሚ በዓል አልተመዘገበም።" else "No fixed holiday is listed for this date.",fontSize=13.sp)
+                if(events.isEmpty() && dayAppointments.isEmpty()) Text(if(am)"በዚህ ቀን ቋሚ በዓል ወይም ቀጠሮ አልተመዘገበም።" else "No holiday or appointment is saved for this date.",fontSize=13.sp)
                 events.forEach { event ->
                     Text(if(am)event.titleAm else event.titleEn,fontWeight=FontWeight.Bold,color=Forest)
                     Text(if(am)event.detailAm else event.detailEn,fontSize=13.sp)
                     Text(event.category.uppercase(),fontSize=10.sp,color=Muted)
+                }
+                dayAppointments.forEach { appointment ->
+                    HorizontalDivider()
+                    Text(appointment.title,fontWeight=FontWeight.Bold,color=Color(0xFF8A55B5))
+                    Text(if(am) "ከ${appointment.weeks} ሳምንት በኋላ" else "After ${appointment.weeks} week(s)" ,fontSize=12.sp,color=Muted)
+                    appointment.weekday?.let { weekday ->
+                        Text(if(am) "የሳምንቱ ቀን: ${EtCalendar.daysAm[weekday-1]}" else "Weekday: ${EtCalendar.daysEn[weekday-1]}",fontSize=12.sp,color=Muted)
+                    }
+                    TextButton(onClick={
+                        appointments=appointments.filterNot { it.id==appointment.id }
+                        AppointmentStore.save(context,appointments)
+                    }) { Text(if(am)"ቀጠሮውን ሰርዝ" else "Delete appointment",color=MaterialTheme.colorScheme.error) }
+                }
+                TextButton(onClick={plannerReference=date;showAppointmentPlanner=true;selected=null}) {
+                    Text(if(am)"ከዚህ ቀን ቀጠሮ ያቅዱ" else "Plan an appointment from this date")
                 }
                 TextButton(onClick = {
                     val zone = java.util.TimeZone.getTimeZone("Africa/Addis_Ababa")
@@ -455,6 +488,17 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                 val send=android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT,payload)
                 context.startActivity(android.content.Intent.createChooser(send,if(am)"ቀኑን አጋራ" else "Share date"))
             }){Text(if(am)"አጋራ" else "Share")}}
+        )
+    }
+    if(showAppointmentPlanner) {
+        AppointmentPlannerDialog(
+            lang=lang,
+            initialReferenceDate=plannerReference,
+            onDismiss={showAppointmentPlanner=false},
+            onSaved={
+                appointments=AppointmentStore.load(context)
+                showAppointmentPlanner=false
+            }
         )
     }
 }
