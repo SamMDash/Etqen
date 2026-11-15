@@ -148,7 +148,7 @@ class MainActivity : ComponentActivity() {
       CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(fontFamily=if(lang==Lang.AM) FontFamily.Serif else FontFamily.SansSerif)) {
         Scaffold(
             topBar={ TopAppBar(title={ Column { Text("Etqen",fontWeight=FontWeight.Bold,fontSize=21.sp); Text(if(lang==Lang.AM)"የኢትዮጵያ ቀን መቁጠሪያ" else "Ethiopian calendar",fontSize=11.sp,color=Muted) } },
-                actions={ IconButton(onClick={lang=if(lang==Lang.AM)Lang.EN else Lang.AM;prefs.edit().putString("lang",lang.name).apply()}){Icon(Icons.Default.Language,"Language")} }) },
+                actions={ IconButton(onClick={lang=if(lang==Lang.AM)Lang.EN else Lang.AM;prefs.edit().putString("lang",lang.name).apply();CalendarNotification.refresh(ctx)}){Icon(Icons.Default.Language,"Language")} }) },
             bottomBar={ NavigationBar { NavigationBarItem(page==Page.TODAY,{page=Page.TODAY},{Icon(Icons.Default.Home,null)},label={Text(if(lang==Lang.AM)"ዛሬ" else "Today")})
                 NavigationBarItem(page==Page.CALENDAR,{page=Page.CALENDAR},{Icon(Icons.Default.CalendarMonth,null)},label={Text(if(lang==Lang.AM)"ቀን መቁጠሪያ" else "Calendar")})
                 NavigationBarItem(page==Page.CONVERT,{page=Page.CONVERT},{Icon(Icons.Default.SwapHoriz,null)},label={Text(if(lang==Lang.AM)"ቀይር" else "Convert")})
