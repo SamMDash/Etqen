@@ -1,5 +1,6 @@
 package com.ethiopicos.etqen
 
+import android.app.Activity
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -11,6 +12,8 @@ import android.icu.util.EthiopicCalendar
 import android.icu.util.TimeZone
 import android.icu.util.ULocale
 import android.os.Bundle
+import android.provider.CalendarContract
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -35,6 +38,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -145,6 +149,18 @@ class MainActivity : ComponentActivity() {
     var dark by rememberSaveable { mutableStateOf(prefs.getBoolean("dark",false)) }
     val scheme=if(dark) darkColorScheme(primary=Color(0xFF9BD0B3),secondary=Color(0xFFB8D9C6)) else lightColorScheme(primary=Forest,secondary=Color(0xFF527A66),background=Color(0xFFF7F8F5))
     MaterialTheme(colorScheme=scheme) {
+      SideEffect {
+        (ctx as? Activity)?.window?.let { window ->
+            window.statusBarColor = scheme.background.toArgb()
+            window.navigationBarColor = scheme.background.toArgb()
+            window.decorView.systemUiVisibility = if (dark) {
+                0
+            } else {
+                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
+                    (if (Build.VERSION.SDK_INT >= 26) View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0)
+            }
+        }
+      }
       CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(fontFamily=if(lang==Lang.AM) FontFamily.Serif else FontFamily.SansSerif)) {
         Scaffold(
             topBar={ TopAppBar(title={ Column { Text("Etqen",fontWeight=FontWeight.Bold,fontSize=21.sp); Text(if(lang==Lang.AM)"የኢትዮጵያ ቀን መቁጠሪያ" else "Ethiopian calendar",fontSize=11.sp,color=Muted) } },
@@ -380,6 +396,38 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                     Text(if(am)event.titleAm else event.titleEn,fontWeight=FontWeight.Bold,color=Forest)
                     Text(if(am)event.detailAm else event.detailEn,fontSize=13.sp)
                     Text(event.category.uppercase(),fontSize=10.sp,color=Muted)
+                }
+                TextButton(onClick = {
+                    val zone = java.util.TimeZone.getTimeZone("Africa/Addis_Ababa")
+                    val startCalendar = Calendar.getInstance(zone).apply {
+                        time = EtCalendar.to(date)
+                        set(Calendar.HOUR_OF_DAY, 0)
+                        set(Calendar.MINUTE, 0)
+                        set(Calendar.SECOND, 0)
+                        set(Calendar.MILLISECOND, 0)
+                    }
+                    val endCalendar = (startCalendar.clone() as Calendar).apply {
+                        add(Calendar.DAY_OF_MONTH, 1)
+                    }
+                    val eventTitle = events.firstOrNull()?.let { if(am) it.titleAm else it.titleEn }
+                        ?: "Etqen • ${EtCalendar.format(date,lang)}"
+                    val description = buildString {
+                        append("Ethiopian date: ${EtCalendar.format(date,lang)}")
+                        events.forEach { event ->
+                            append("\\n\\n")
+                            append(if(am) event.detailAm else event.detailEn)
+                        }
+                    }
+                    val insert = Intent(Intent.ACTION_INSERT).setData(CalendarContract.Events.CONTENT_URI)
+                        .putExtra(CalendarContract.Events.TITLE, eventTitle)
+                        .putExtra(CalendarContract.Events.DESCRIPTION, description)
+                        .putExtra(CalendarContract.Events.DTSTART, startCalendar.timeInMillis)
+                        .putExtra(CalendarContract.Events.DTEND, endCalendar.timeInMillis)
+                        .putExtra(CalendarContract.Events.ALL_DAY, true)
+                        .putExtra(CalendarContract.Events.EVENT_TIMEZONE, "Africa/Addis_Ababa")
+                    context.startActivity(insert)
+                }) {
+                    Text(if(am) "ወደ ስልኩ ቀን መቁጠሪያ ጨምር" else "Add to device calendar")
                 }
             }},
             confirmButton={TextButton(onClick={selected=null}){Text(if(am)"ዝጋ" else "Close")}},
