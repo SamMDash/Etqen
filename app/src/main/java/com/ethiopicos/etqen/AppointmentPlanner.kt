@@ -1,6 +1,7 @@
 package com.ethiopicos.etqen
 
 import android.content.Context
+import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -114,6 +115,7 @@ fun AppointmentPlannerDialog(
     initialReferenceDate: EtDate,
     onDismiss: () -> Unit,
     onTemporaryMark: (EtDate) -> Unit,
+    onCardSaved: (Uri) -> Unit,
     onSaved: () -> Unit
 ) {
     val context = LocalContext.current
@@ -235,7 +237,7 @@ fun AppointmentPlannerDialog(
                                 targetMillis = target.time
                             )
                             try {
-                                AppointmentCardExporter.saveAndShare(context, listOf(draft), lang)
+                                onCardSaved(AppointmentCardExporter.saveCard(context, listOf(draft), lang))
                             } catch (error: Exception) {
                                 Toast.makeText(context, error.message ?: "Could not create image", Toast.LENGTH_LONG).show()
                             }
