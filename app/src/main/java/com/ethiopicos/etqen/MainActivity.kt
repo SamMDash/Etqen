@@ -476,13 +476,6 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                         Text(if(am) "የሳምንቱ ቀን: ${EtCalendar.daysAm[weekday-1]}" else "Weekday: ${EtCalendar.daysEn[weekday-1]}",fontSize=12.sp,color=Muted)
                     }
                     TextButton(onClick={
-                        try {
-                            AppointmentCardExporter.saveAndShare(context, listOf(appointment), lang)
-                        } catch (error: Exception) {
-                            Toast.makeText(context, error.message ?: "Could not create appointment card", Toast.LENGTH_LONG).show()
-                        }
-                    }) { Text(if(am) "የቀጠሮ ካርድ ፍጠር" else "Create image card") }
-                    TextButton(onClick={
                         appointments=appointments.filterNot { it.id==appointment.id }
                         AppointmentStore.save(context,appointments)
                     }) { Text(if(am)"ቀጠሮውን ሰርዝ" else "Delete appointment",color=MaterialTheme.colorScheme.error) }
