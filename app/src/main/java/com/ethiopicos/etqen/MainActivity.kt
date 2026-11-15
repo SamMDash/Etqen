@@ -414,7 +414,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                     val description = buildString {
                         append("Ethiopian date: ${EtCalendar.format(date,lang)}")
                         events.forEach { event ->
-                            append("\\n\\n")
+                            append("\n\n")
                             append(if(am) event.detailAm else event.detailEn)
                         }
                     }
