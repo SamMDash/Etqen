@@ -113,9 +113,14 @@ class MainActivity : ComponentActivity() {
     val ctx= LocalContext.current
     val prefs= remember { ctx.getSharedPreferences("etqen",0) }
     var calendarNotificationEnabled by rememberSaveable { mutableStateOf(prefs.getBoolean("calendar_notification_enabled",false)) }
+    var observanceRemindersEnabled by rememberSaveable { mutableStateOf(ObservanceReminders.isEnabled(ctx)) }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         calendarNotificationEnabled = granted
         CalendarNotification.setEnabled(ctx, granted)
+    }
+    val reminderPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        observanceRemindersEnabled = granted
+        ObservanceReminders.setEnabled(ctx, granted)
     }
     val onCalendarNotificationChange: (Boolean) -> Unit = { enabled ->
         if (!enabled) {
@@ -128,6 +133,19 @@ class MainActivity : ComponentActivity() {
         } else {
             calendarNotificationEnabled = true
             CalendarNotification.setEnabled(ctx, true)
+        }
+    }
+    val onObservanceRemindersChange: (Boolean) -> Unit = { enabled ->
+        if (!enabled) {
+            observanceRemindersEnabled = false
+            ObservanceReminders.setEnabled(ctx, false)
+        } else if (Build.VERSION.SDK_INT >= 33 &&
+            ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            reminderPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            observanceRemindersEnabled = true
+            ObservanceReminders.setEnabled(ctx, true)
         }
     }
     var dateRefreshToken by remember { mutableIntStateOf(0) }
@@ -173,7 +191,7 @@ class MainActivity : ComponentActivity() {
             Page.TODAY -> Today(lang,Modifier.padding(pad),dateRefreshToken)
             Page.CALENDAR -> CalendarPage(lang,Modifier.padding(pad),dateRefreshToken)
             Page.CONVERT -> Converter(lang,Modifier.padding(pad))
-            Page.SETTINGS -> SettingsPage(lang,dark,{dark=it;prefs.edit().putBoolean("dark",it).apply()},calendarNotificationEnabled,onCalendarNotificationChange,Modifier.padding(pad))
+            Page.SETTINGS -> SettingsPage(lang,dark,{dark=it;prefs.edit().putBoolean("dark",it).apply()},calendarNotificationEnabled,onCalendarNotificationChange,observanceRemindersEnabled,onObservanceRemindersChange,Modifier.padding(pad))
         } }
       }
     }
@@ -466,6 +484,8 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
     onDark:(Boolean)->Unit,
     calendarNotificationEnabled:Boolean,
     onCalendarNotificationChange:(Boolean)->Unit,
+    observanceRemindersEnabled:Boolean,
+    onObservanceRemindersChange:(Boolean)->Unit,
     modifier:Modifier=Modifier
 ) {
     val am=lang==Lang.AM
@@ -494,6 +514,23 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                 Text(
                     if(am)"ትንሽ አዶ በሁኔታ አሞሌ ይታያል፤ ሙሉ ቀኑ በማሳወቂያ እና በመቆለፊያ ስክሪን ላይ ይታያል። የመቆለፊያ ስክሪን ማሳያ በAndroid ቅንብሮች ሊገደብ ይችላል።"
                     else "A small icon appears in the status bar; the full date appears in the notification and can appear on the lock screen. Android lock-screen notification settings may control what is visible.",
+                    fontSize=11.sp,color=Muted
+                )
+            }
+        }
+        Text(if(am)"የበዓላት ማሳሰቢያ" else "OBSERVANCE REMINDERS",color=Muted,fontSize=11.sp,fontWeight=FontWeight.Bold)
+        Surface(color=MaterialTheme.colorScheme.surface,shape=RoundedCornerShape(20.dp)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment=Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(if(am)"የበዓላት ማሳሰቢያዎች" else "Remind me about observances",fontWeight=FontWeight.SemiBold)
+                        Text(if(am)"በበዓሉ ቀን ጠዋት 8:00 ማሳወቂያ ይላካል" else "Get a notification at 8:00 AM on the observance day",fontSize=12.sp,color=Muted)
+                    }
+                    Switch(checked=observanceRemindersEnabled,onCheckedChange=onObservanceRemindersChange)
+                }
+                Text(
+                    if(am)"የኦርቶዶክስ በዓላት፣ ጾሞች እና የሕዝብ በዓላት። ማሳሰቢያዎች በስልኩ ላይ ይታቀዳሉ፤ ኢንተርኔት አያስፈልግም።"
+                    else "Includes Orthodox feasts, fasts and public holidays. Reminders are scheduled on-device and work offline.",
                     fontSize=11.sp,color=Muted
                 )
             }
