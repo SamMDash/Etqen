@@ -5,5 +5,7 @@
     android:maxResizeWidth="360dp" android:maxResizeHeight="220dp"
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/etqen_widget"
+    android:previewImage="@drawable/etqen_widget_preview"
+    android:previewLayout="@layout/etqen_widget_preview"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"/>
