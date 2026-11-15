@@ -119,6 +119,8 @@ object CalendarNotification {
 class CalendarRefreshReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         CalendarNotification.refresh(context)
+        // Rebuild upcoming observance alarms after reboot, date/time, or timezone changes.
+        ObservanceReminders.schedule(context)
         val manager = AppWidgetManager.getInstance(context)
         refresh(context, manager, EtqenWidgetProvider::class.java)
         refresh(context, manager, EtqenMonthWidgetProvider::class.java)
