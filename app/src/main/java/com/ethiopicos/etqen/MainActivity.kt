@@ -540,6 +540,23 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
             }){Text(if(am)"አጋራ" else "Share")}}
         )
     }
+    cardToShare?.let { uri ->
+        AlertDialog(
+            onDismissRequest = { cardToShare = null },
+            title = { Text(if (am) "ካርዱ ተቀምጧል" else "Card saved to your phone") },
+            text = { Text(if (am) "ምስሉን በGallery ውስጥ Pictures/Etqen ይመልከቱ። ከፈለጉ አሁን ማጋራት ይችላሉ።" else "The PNG is saved in Pictures/Etqen and is available in your phone gallery. You can share it now if you wish.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    try { AppointmentCardExporter.shareCard(context, uri, lang) }
+                    catch (error: Exception) { Toast.makeText(context, error.message ?: "Could not share card", Toast.LENGTH_LONG).show() }
+                    cardToShare = null
+                }) { Text(if (am) "አጋራ" else "Share") }
+            },
+            dismissButton = {
+                TextButton(onClick = { cardToShare = null }) { Text(if (am) "ጨርስ" else "Done") }
+            }
+        )
+    }
     if(showAppointmentPlanner) {
         AppointmentPlannerDialog(
             lang=lang,
@@ -547,6 +564,10 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
             onDismiss={showAppointmentPlanner=false},
             onTemporaryMark={date ->
                 onTemporaryMarksChange(temporaryMarks + date)
+                showAppointmentPlanner=false
+            },
+            onCardSaved={uri ->
+                cardToShare=uri
                 showAppointmentPlanner=false
             },
             onSaved={
