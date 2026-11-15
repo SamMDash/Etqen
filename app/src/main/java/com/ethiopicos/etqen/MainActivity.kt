@@ -14,6 +14,7 @@ import android.icu.util.ULocale
 import android.os.Bundle
 import android.provider.CalendarContract
 import android.view.View
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -164,6 +165,7 @@ class MainActivity : ComponentActivity() {
     }
     var lang by rememberSaveable { mutableStateOf(if(prefs.getString("lang","AM")=="EN") Lang.EN else Lang.AM) }
     var page by rememberSaveable { mutableStateOf(Page.TODAY) }
+    var temporaryDateMarks by remember { mutableStateOf<Set<EtDate>>(emptySet()) }
     var dark by rememberSaveable { mutableStateOf(prefs.getBoolean("dark",false)) }
     val scheme=if(dark) darkColorScheme(primary=Color(0xFF9BD0B3),secondary=Color(0xFFB8D9C6)) else lightColorScheme(primary=Forest,secondary=Color(0xFF527A66),background=Color(0xFFF7F8F5))
     MaterialTheme(colorScheme=scheme) {
@@ -189,7 +191,7 @@ class MainActivity : ComponentActivity() {
                 NavigationBarItem(page==Page.SETTINGS,{page=Page.SETTINGS},{Icon(Icons.Default.Settings,null)},label={Text(if(lang==Lang.AM)"ቅንብሮች" else "Settings")}) } }
         ) { pad -> when(page) {
             Page.TODAY -> Today(lang,Modifier.padding(pad),dateRefreshToken)
-            Page.CALENDAR -> CalendarPage(lang,Modifier.padding(pad),dateRefreshToken)
+            Page.CALENDAR -> CalendarPage(lang,Modifier.padding(pad),dateRefreshToken,temporaryDateMarks,{temporaryDateMarks=it})
             Page.CONVERT -> Converter(lang,Modifier.padding(pad))
             Page.SETTINGS -> SettingsPage(lang,dark,{dark=it;prefs.edit().putBoolean("dark",it).apply()},calendarNotificationEnabled,onCalendarNotificationChange,observanceRemindersEnabled,onObservanceRemindersChange,Modifier.padding(pad))
         } }
@@ -304,7 +306,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
     return EtDate(Math.floorDiv(absolute, 13), Math.floorMod(absolute, 13) + 1, 1)
 }
 
-@Composable private fun CalendarPage(lang:Lang,modifier:Modifier=Modifier,refreshToken:Int=0) {
+@Composable private fun CalendarPage(lang:Lang,modifier:Modifier=Modifier,refreshToken:Int=0,temporaryMarks:Set<EtDate> = emptySet(),onTemporaryMarksChange:(Set<EtDate>)->Unit = {}) {
     val today = remember(refreshToken) { EtCalendar.today() }
     val am = lang == Lang.AM
     val pagerState = rememberPagerState(initialPage = CALENDAR_INITIAL_PAGE, pageCount = { 2001 })
@@ -335,6 +337,15 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                 modifier=Modifier.clickable { scope.launch { pagerState.animateScrollToPage(CALENDAR_INITIAL_PAGE) }; selected=today }.padding(8.dp))
             TextButton(onClick={ plannerReference=selected ?: today; showAppointmentPlanner=true }) {
                 Text(if(am)"ቀጠሮ ያቅዱ" else "Plan appointment")
+            }
+            if (appointments.isNotEmpty()) {
+                TextButton(onClick = {
+                    try {
+                        AppointmentCardExporter.saveAndShare(context, appointments, lang)
+                    } catch (error: Exception) {
+                        Toast.makeText(context, error.message ?: "Could not create schedule card", Toast.LENGTH_LONG).show()
+                    }
+                }) { Text(if(am) "የቀጠሮ ዝርዝር ካርድ" else "Schedule card") }
             }
         }
 
@@ -372,16 +383,17 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                                     val date = EtDate(shownYear,shownMonth,day)
                                     val isToday = date == today
                                     val isSelected = selected == date
+                                    val isTemporary = date in temporaryMarks
                                     val events = calendarEvents(date)
                                     Surface(
                                         onClick={selected=date},
                                         shape=RoundedCornerShape(12.dp),
-                                        color=when { isSelected -> MaterialTheme.colorScheme.secondaryContainer; isToday -> Forest; else -> Color.Transparent },
+                                        color=when { isTemporary -> Color(0xFF8A55B5); isSelected -> MaterialTheme.colorScheme.secondaryContainer; isToday -> Forest; else -> Color.Transparent },
                                         modifier=Modifier.fillMaxSize()
                                     ) {
                                         Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-                                            Text(day.toString(),fontSize=16.sp,fontWeight=if(isToday||isSelected)FontWeight.Bold else FontWeight.Normal,
-                                                color=if(isToday)Color.White else MaterialTheme.colorScheme.onSurface)
+                                            Text(day.toString(),fontSize=16.sp,fontWeight=if(isToday||isSelected||isTemporary)FontWeight.Bold else FontWeight.Normal,
+                                                color=if(isToday||isTemporary)Color.White else MaterialTheme.colorScheme.onSurface)
                                             Row(Modifier.padding(top=2.dp),horizontalArrangement=Arrangement.spacedBy(3.dp),verticalAlignment=Alignment.CenterVertically) {
                                                 if(events.isNotEmpty()) Box(Modifier.size(5.dp).background(if(isToday)Color.White else Color(0xFFB88732),CircleShape))
                                                 if(appointments.any { it.targetDate == date }) Box(Modifier.size(5.dp).background(if(isToday)Color(0xFFE8D5FF) else Color(0xFF8A55B5),CircleShape))
@@ -398,8 +410,14 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
 
         Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.fillMaxWidth().padding(top=8.dp)) {
             Box(Modifier.size(7.dp).background(Forest,CircleShape));Text(if(am)" ዛሬ" else " Today",fontSize=10.sp,color=Muted)
-            Spacer(Modifier.width(16.dp));Box(Modifier.size(7.dp).background(Color(0xFFB88732),CircleShape));Text(if(am)" በዓል" else " Feast / holiday",fontSize=10.sp,color=Muted)
+            Spacer(Modifier.width(12.dp));Box(Modifier.size(7.dp).background(Color(0xFFB88732),CircleShape));Text(if(am)" በዓል" else " Feast",fontSize=10.sp,color=Muted)
             Spacer(Modifier.width(12.dp));Box(Modifier.size(7.dp).background(Color(0xFF8A55B5),CircleShape));Text(if(am)" ቀጠሮ" else " Appointment",fontSize=10.sp,color=Muted)
+        }
+        if (temporaryMarks.isNotEmpty()) {
+            Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.fillMaxWidth()) {
+                Box(Modifier.size(9.dp).background(Color(0xFF8A55B5),RoundedCornerShape(3.dp)))
+                Text(if(am) " ጊዜያዊ ምልክት" else " Temporary mark",fontSize=10.sp,color=Muted,fontWeight=FontWeight.SemiBold)
+            }
         }
         val monthEvents = (1..EtDate.monthLength(visibleMonth.year,visibleMonth.month)).flatMap { day ->
             calendarEvents(EtDate(visibleMonth.year,visibleMonth.month,day)).map { day to it }
@@ -424,10 +442,17 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
     selected?.let { date ->
         val events = calendarEvents(date)
         val dayAppointments = appointments.filter { it.targetDate == date }
+        val isTemporarilyMarked = date in temporaryMarks
         AlertDialog(onDismissRequest={selected=null},title={Text(EtCalendar.format(date,lang),fontWeight=FontWeight.Bold)},
             text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 Text(SimpleDateFormat("EEEE, d MMMM yyyy",Locale.getDefault()).format(EtCalendar.to(date)),color=Muted,fontSize=13.sp)
-                if(events.isEmpty() && dayAppointments.isEmpty()) Text(if(am)"በዚህ ቀን ቋሚ በዓል ወይም ቀጠሮ አልተመዘገበም።" else "No holiday or appointment is saved for this date.",fontSize=13.sp)
+                if(events.isEmpty() && dayAppointments.isEmpty() && !isTemporarilyMarked) Text(if(am)"በዚህ ቀን ቋሚ በዓል ወይም ቀጠሮ አልተመዘገበም።" else "No holiday or appointment is saved for this date.",fontSize=13.sp)
+                if (isTemporarilyMarked) {
+                    Text(if(am) "ይህ ቀን ለጊዜው ምልክት ተደርጎበታል።" else "This date is temporarily marked. It will clear when the app restarts.",fontSize=13.sp,color=Color(0xFF8A55B5),fontWeight=FontWeight.SemiBold)
+                    TextButton(onClick={onTemporaryMarksChange(temporaryMarks - date)}) {
+                        Text(if(am) "ጊዜያዊ ምልክቱን አጥፋ" else "Clear temporary mark")
+                    }
+                }
                 events.forEach { event ->
                     Text(if(am)event.titleAm else event.titleEn,fontWeight=FontWeight.Bold,color=Forest)
                     Text(if(am)event.detailAm else event.detailEn,fontSize=13.sp)
@@ -440,6 +465,13 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                     appointment.weekday?.let { weekday ->
                         Text(if(am) "የሳምንቱ ቀን: ${EtCalendar.daysAm[weekday-1]}" else "Weekday: ${EtCalendar.daysEn[weekday-1]}",fontSize=12.sp,color=Muted)
                     }
+                    TextButton(onClick={
+                        try {
+                            AppointmentCardExporter.saveAndShare(context, listOf(appointment), lang)
+                        } catch (error: Exception) {
+                            Toast.makeText(context, error.message ?: "Could not create appointment card", Toast.LENGTH_LONG).show()
+                        }
+                    }) { Text(if(am) "የቀጠሮ ካርድ ፍጠር" else "Create image card") }
                     TextButton(onClick={
                         appointments=appointments.filterNot { it.id==appointment.id }
                         AppointmentStore.save(context,appointments)
@@ -495,6 +527,10 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
             lang=lang,
             initialReferenceDate=plannerReference,
             onDismiss={showAppointmentPlanner=false},
+            onTemporaryMark={date ->
+                onTemporaryMarksChange(temporaryMarks + date)
+                showAppointmentPlanner=false
+            },
             onSaved={
                 appointments=AppointmentStore.load(context)
                 showAppointmentPlanner=false
