@@ -452,6 +452,10 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                     TextButton(onClick={onTemporaryMarksChange(temporaryMarks - date)}) {
                         Text(if(am) "ጊዜያዊ ምልክቱን አጥፋ" else "Clear temporary mark")
                     }
+                } else {
+                    TextButton(onClick={onTemporaryMarksChange(temporaryMarks + date)}) {
+                        Text(if(am) "ይህን ቀን ለጊዜው ምልክት አድርግ" else "Mark this date temporarily")
+                    }
                 }
                 events.forEach { event ->
                     Text(if(am)event.titleAm else event.titleEn,fontWeight=FontWeight.Bold,color=Forest)
