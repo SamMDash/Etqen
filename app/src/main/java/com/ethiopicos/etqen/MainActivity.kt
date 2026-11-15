@@ -1,5 +1,12 @@
 package com.ethiopicos.etqen
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import android.icu.util.EthiopicCalendar
 import android.icu.util.TimeZone
 import android.icu.util.ULocale
@@ -101,6 +108,38 @@ class MainActivity : ComponentActivity() {
 @Composable private fun EtqenApp() {
     val ctx= LocalContext.current
     val prefs= remember { ctx.getSharedPreferences("etqen",0) }
+    var calendarNotificationEnabled by rememberSaveable { mutableStateOf(prefs.getBoolean("calendar_notification_enabled",false)) }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        calendarNotificationEnabled = granted
+        CalendarNotification.setEnabled(ctx, granted)
+    }
+    val onCalendarNotificationChange: (Boolean) -> Unit = { enabled ->
+        if (!enabled) {
+            calendarNotificationEnabled = false
+            CalendarNotification.setEnabled(ctx, false)
+        } else if (Build.VERSION.SDK_INT >= 33 &&
+            ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            calendarNotificationEnabled = true
+            CalendarNotification.setEnabled(ctx, true)
+        }
+    }
+    var dateRefreshToken by remember { mutableIntStateOf(0) }
+    DisposableEffect(ctx) {
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_DATE_CHANGED)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        }
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) { dateRefreshToken++ }
+        }
+        if (Build.VERSION.SDK_INT >= 33) ctx.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        else @Suppress("DEPRECATION") ctx.registerReceiver(receiver, filter)
+        onDispose { ctx.unregisterReceiver(receiver) }
+    }
     var lang by rememberSaveable { mutableStateOf(if(prefs.getString("lang","AM")=="EN") Lang.EN else Lang.AM) }
     var page by rememberSaveable { mutableStateOf(Page.TODAY) }
     var dark by rememberSaveable { mutableStateOf(prefs.getBoolean("dark",false)) }
@@ -115,18 +154,18 @@ class MainActivity : ComponentActivity() {
                 NavigationBarItem(page==Page.CONVERT,{page=Page.CONVERT},{Icon(Icons.Default.SwapHoriz,null)},label={Text(if(lang==Lang.AM)"ቀይር" else "Convert")})
                 NavigationBarItem(page==Page.SETTINGS,{page=Page.SETTINGS},{Icon(Icons.Default.Settings,null)},label={Text(if(lang==Lang.AM)"ቅንብሮች" else "Settings")}) } }
         ) { pad -> when(page) {
-            Page.TODAY -> Today(lang,Modifier.padding(pad))
-            Page.CALENDAR -> CalendarPage(lang,Modifier.padding(pad))
+            Page.TODAY -> Today(lang,Modifier.padding(pad),dateRefreshToken)
+            Page.CALENDAR -> CalendarPage(lang,Modifier.padding(pad),dateRefreshToken)
             Page.CONVERT -> Converter(lang,Modifier.padding(pad))
-            Page.SETTINGS -> SettingsPage(lang,dark,{dark=it;prefs.edit().putBoolean("dark",it).apply()},Modifier.padding(pad))
+            Page.SETTINGS -> SettingsPage(lang,dark,{dark=it;prefs.edit().putBoolean("dark",it).apply()},calendarNotificationEnabled,onCalendarNotificationChange,Modifier.padding(pad))
         } }
       }
     }
 }
 
-@Composable private fun Today(lang:Lang, modifier:Modifier=Modifier) {
-    val et=remember { EtCalendar.today() }
-    val greg=remember { SimpleDateFormat("EEEE, d MMMM yyyy",Locale.getDefault()).format(Date()) }
+@Composable private fun Today(lang:Lang, modifier:Modifier=Modifier, refreshToken:Int=0) {
+    val et=remember(refreshToken) { EtCalendar.today() }
+    val greg=remember(refreshToken) { SimpleDateFormat("EEEE, d MMMM yyyy",Locale.getDefault()).format(Date()) }
     val am=lang==Lang.AM; val ctx=LocalContext.current
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(18.dp)) {
         Surface(color=Forest,shape=RoundedCornerShape(28.dp),modifier=Modifier.fillMaxWidth()) {
@@ -231,8 +270,8 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
     return EtDate(Math.floorDiv(absolute, 13), Math.floorMod(absolute, 13) + 1, 1)
 }
 
-@Composable private fun CalendarPage(lang:Lang,modifier:Modifier=Modifier) {
-    val today = remember { EtCalendar.today() }
+@Composable private fun CalendarPage(lang:Lang,modifier:Modifier=Modifier,refreshToken:Int=0) {
+    val today = remember(refreshToken) { EtCalendar.today() }
     val am = lang == Lang.AM
     val pagerState = rememberPagerState(initialPage = CALENDAR_INITIAL_PAGE, pageCount = { 2001 })
     val scope = rememberCoroutineScope()
@@ -373,11 +412,52 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
 }
 @Composable private fun NumField(label:String,value:String,onChange:(String)->Unit,modifier:Modifier){OutlinedTextField(value,{onChange(it.filter(Char::isDigit).take(4))},modifier,label={Text(label)},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))}
 @Composable private fun ResultBox(label:String,value:String){Surface(color=Mint,shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text(label,color=Forest,fontSize=12.sp);Text(value,color=Forest,fontWeight=FontWeight.Bold,fontSize=19.sp)}}}
-@Composable private fun SettingsPage(lang:Lang,dark:Boolean,onDark:(Boolean)->Unit,modifier:Modifier=Modifier){
+@Composable private fun SettingsPage(
+    lang:Lang,
+    dark:Boolean,
+    onDark:(Boolean)->Unit,
+    calendarNotificationEnabled:Boolean,
+    onCalendarNotificationChange:(Boolean)->Unit,
+    modifier:Modifier=Modifier
+) {
     val am=lang==Lang.AM
-    Column(modifier.fillMaxSize().padding(20.dp),verticalArrangement=Arrangement.spacedBy(18.dp)){
-        Text(if(am)"ቅንብሮች" else "Settings",fontSize=25.sp,fontWeight=FontWeight.Bold)
-        Surface(color=MaterialTheme.colorScheme.surface,shape=RoundedCornerShape(18.dp)){Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(if(am)"ጨለማ ገጽታ" else "Dark appearance",fontWeight=FontWeight.SemiBold);Text(if(am)"የመተግበሪያውን ገጽታ ቀይር" else "Use a darker color scheme",fontSize=12.sp,color=Muted)};Switch(dark,onDark)}}
-        Surface(color=MaterialTheme.colorScheme.surface,shape=RoundedCornerShape(18.dp)){Column(Modifier.padding(16.dp)){Text("Etqen",fontWeight=FontWeight.Bold,fontSize=18.sp);Text("Version " + BuildConfig.VERSION_NAME,color=Muted,fontSize=12.sp);Text(if(am)"የኢትዮጵያ እና የጎርጎርዮሳዊ ቀን አቆጣጠር።" else "Two calendars, one clear view. Built to work offline.",fontSize=13.sp);Text(if(am)"የሃይማኖታዊ በዓላት ቀናት በተለያዩ ዓመታት ሊለያዩ ይችላሉ።" else "Selected movable observances are estimates; confirm liturgical dates with an EOTC calendar.",fontSize=11.sp,color=Muted)}}
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
+        Text(if(am)"ቅንብሮች" else "Settings",fontSize=26.sp,fontWeight=FontWeight.Bold)
+        Text(if(am)"ገጽታ" else "APPEARANCE",color=Muted,fontSize=11.sp,fontWeight=FontWeight.Bold)
+        Surface(color=MaterialTheme.colorScheme.surface,shape=RoundedCornerShape(20.dp)) {
+            Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(if(am)"ጨለማ ገጽታ" else "Dark appearance",fontWeight=FontWeight.SemiBold)
+                    Text(if(am)"የመተግበሪያውን ገጽታ ቀይር" else "Use a darker color scheme",fontSize=12.sp,color=Muted)
+                }
+                Switch(checked=dark,onCheckedChange=onDark)
+            }
+        }
+        Text(if(am)"የቀን ማሳያ" else "DATE AT A GLANCE",color=Muted,fontSize=11.sp,fontWeight=FontWeight.Bold)
+        Surface(color=MaterialTheme.colorScheme.surface,shape=RoundedCornerShape(20.dp)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment=Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(if(am)"በሁኔታ አሞሌና በመቆለፊያ ስክሪን ቀኑን አሳይ" else "Persistent calendar date",fontWeight=FontWeight.SemiBold)
+                        Text(if(am)"የኢትዮጵያና የጎርጎርዮሳዊ ቀንን በማሳወቂያ ያሳያል" else "Keep both Ethiopian and Gregorian dates visible in a quiet notification",fontSize=12.sp,color=Muted)
+                    }
+                    Switch(checked=calendarNotificationEnabled,onCheckedChange=onCalendarNotificationChange)
+                }
+                Text(
+                    if(am)"ትንሽ አዶ በሁኔታ አሞሌ ይታያል፤ ሙሉ ቀኑ በማሳወቂያ እና በመቆለፊያ ስክሪን ላይ ይታያል። የመቆለፊያ ስክሪን ማሳያ በAndroid ቅንብሮች ሊገደብ ይችላል።"
+                    else "A small icon appears in the status bar; the full date appears in the notification and can appear on the lock screen. Android lock-screen notification settings may control what is visible.",
+                    fontSize=11.sp,color=Muted
+                )
+            }
+        }
+        Text(if(am)"ስለ Etqen" else "ABOUT ETQEN",color=Muted,fontSize=11.sp,fontWeight=FontWeight.Bold)
+        Surface(color=MaterialTheme.colorScheme.surface,shape=RoundedCornerShape(20.dp)) {
+            Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                Text("Etqen",fontWeight=FontWeight.Bold,fontSize=18.sp)
+                Text("Version " + BuildConfig.VERSION_NAME,color=Muted,fontSize=12.sp)
+                Text(if(am)"የኢትዮጵያ እና የጎርጎርዮሳዊ ቀን አቆጣጠር።" else "Two calendars, one clear view. Built to work offline.",fontSize=13.sp)
+                Text(if(am)"የሃይማኖታዊ በዓላት ቀናት በተለያዩ ዓመታት ሊለያዩ ይችላሉ።" else "Selected movable observances are estimates; confirm liturgical dates with an EOTC calendar.",fontSize=11.sp,color=Muted)
+            }
+        }
     }
 }
