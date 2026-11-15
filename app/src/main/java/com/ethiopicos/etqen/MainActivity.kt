@@ -137,7 +137,7 @@ class MainActivity : ComponentActivity() {
             override fun onReceive(context: Context?, intent: Intent?) { dateRefreshToken++ }
         }
         if (Build.VERSION.SDK_INT >= 33) ctx.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        else @Suppress("DEPRECATION") ctx.registerReceiver(receiver, filter)
+        else { ctx.registerReceiver(receiver, filter) }
         onDispose { ctx.unregisterReceiver(receiver) }
     }
     var lang by rememberSaveable { mutableStateOf(if(prefs.getString("lang","AM")=="EN") Lang.EN else Lang.AM) }
