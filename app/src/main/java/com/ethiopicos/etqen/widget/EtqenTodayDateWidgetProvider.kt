@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
+import android.util.TypedValue
 import android.widget.RemoteViews
 import com.ethiopicos.etqen.EtCalendar
 import com.ethiopicos.etqen.Lang
@@ -28,8 +29,10 @@ class EtqenTodayDateWidgetProvider : EtqenWidgetProvider() {
         val date = EtCalendar.today()
         val prefs = context.getSharedPreferences("etqen", Context.MODE_PRIVATE)
         val lang = if (prefs.getString("lang", "AM") == "EN") Lang.EN else Lang.AM
-        val pending = PendingIntent.getActivity(context, 14, Intent(context, MainActivity::class.java),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val pending = PendingIntent.getActivity(
+            context, 14, Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
 
         ids.forEach { id ->
             val options = manager.getAppWidgetOptions(id)
@@ -41,15 +44,22 @@ class EtqenTodayDateWidgetProvider : EtqenWidgetProvider() {
                     setTextViewText(R.id.today_widget_day, date.day.toString())
                     setTextViewText(R.id.today_widget_month, EtCalendar.month(date, lang))
                     setTextViewText(R.id.today_widget_year, date.year.toString() + " E.C.")
+                    // Scale the date to the actual compact widget height instead of leaving
+                    // a small fixed numeral surrounded by unused space.
+                    val daySize = (minHeight * 0.72f).coerceIn(42f, 66f)
+                    val monthSize = (minWidth * 0.105f).coerceIn(11f, 16f)
+                    setTextViewTextSize(R.id.today_widget_day, TypedValue.COMPLEX_UNIT_SP, daySize)
+                    setTextViewTextSize(R.id.today_widget_month, TypedValue.COMPLEX_UNIT_SP, monthSize)
+                    setTextViewTextSize(R.id.today_widget_year, TypedValue.COMPLEX_UNIT_SP, 9f)
                 }
             } else {
                 RemoteViews(context.packageName, R.layout.etqen_today_date_widget).apply {
                     setTextViewText(R.id.today_widget_day, date.day.toString())
                     setTextViewText(R.id.today_widget_month, EtCalendar.month(date, lang))
                     setTextViewText(R.id.today_widget_year, date.year.toString() + " E.C.")
-                    setTextViewTextSize(R.id.today_widget_day, android.util.TypedValue.COMPLEX_UNIT_SP, 64f)
-                    setTextViewTextSize(R.id.today_widget_month, android.util.TypedValue.COMPLEX_UNIT_SP, 17f)
-                    setTextViewTextSize(R.id.today_widget_year, android.util.TypedValue.COMPLEX_UNIT_SP, 12f)
+                    setTextViewTextSize(R.id.today_widget_day, TypedValue.COMPLEX_UNIT_SP, 72f)
+                    setTextViewTextSize(R.id.today_widget_month, TypedValue.COMPLEX_UNIT_SP, 20f)
+                    setTextViewTextSize(R.id.today_widget_year, TypedValue.COMPLEX_UNIT_SP, 12f)
                 }
             }
             views.setOnClickPendingIntent(R.id.today_date_widget_root, pending)
