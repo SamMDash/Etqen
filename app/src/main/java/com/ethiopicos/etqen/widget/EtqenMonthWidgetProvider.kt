@@ -44,7 +44,10 @@ class EtqenMonthWidgetProvider : EtqenWidgetProvider() {
                     setTextViewText(R.id.today_widget_month, EtCalendar.month(today, lang))
                     setTextViewText(R.id.today_widget_year, today.year.toString() + " E.C.")
                     setInt(R.id.today_date_widget_root, "setBackgroundColor", WidgetAppearance.backgroundColor(context))
-                    setTextViewTextSize(R.id.today_widget_day, TypedValue.COMPLEX_UNIT_SP, (height * 0.95f).coerceIn(54f, 96f))
+                    val baseDaySize = (height * 0.95f).coerceIn(54f, 96f)
+                    // Keep the date numeral proportionate in the smallest compact footprint.
+                    val daySize = if (width <= 140 && height <= 85) baseDaySize * 0.55f else baseDaySize
+                    setTextViewTextSize(R.id.today_widget_day, TypedValue.COMPLEX_UNIT_SP, daySize)
                     setTextViewTextSize(R.id.today_widget_month, TypedValue.COMPLEX_UNIT_SP, (width * 0.15f).coerceIn(15f, 24f))
                     setOnClickPendingIntent(R.id.today_date_widget_root, pending)
                 }
