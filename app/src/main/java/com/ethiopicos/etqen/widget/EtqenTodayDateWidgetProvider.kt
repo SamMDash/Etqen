@@ -44,21 +44,23 @@ class EtqenTodayDateWidgetProvider : EtqenWidgetProvider() {
                     setTextViewText(R.id.today_widget_day, date.day.toString())
                     setTextViewText(R.id.today_widget_month, EtCalendar.month(date, lang))
                     setTextViewText(R.id.today_widget_year, date.year.toString() + " E.C.")
+                    setInt(R.id.today_date_widget_root, "setBackgroundColor", WidgetAppearance.backgroundColor(context))
                     // Scale the date to the actual compact widget height instead of leaving
                     // a small fixed numeral surrounded by unused space.
-                    val daySize = (minHeight * 0.72f).coerceIn(42f, 66f)
-                    val monthSize = (minWidth * 0.105f).coerceIn(11f, 16f)
+                    val daySize = (minHeight * 0.95f).coerceIn(54f, 96f)
+                    val monthSize = (minWidth * 0.15f).coerceIn(15f, 24f)
                     setTextViewTextSize(R.id.today_widget_day, TypedValue.COMPLEX_UNIT_SP, daySize)
                     setTextViewTextSize(R.id.today_widget_month, TypedValue.COMPLEX_UNIT_SP, monthSize)
-                    setTextViewTextSize(R.id.today_widget_year, TypedValue.COMPLEX_UNIT_SP, 9f)
+                    setTextViewTextSize(R.id.today_widget_year, TypedValue.COMPLEX_UNIT_SP, 11f)
                 }
             } else {
                 RemoteViews(context.packageName, R.layout.etqen_today_date_widget).apply {
                     setTextViewText(R.id.today_widget_day, date.day.toString())
                     setTextViewText(R.id.today_widget_month, EtCalendar.month(date, lang))
                     setTextViewText(R.id.today_widget_year, date.year.toString() + " E.C.")
-                    setTextViewTextSize(R.id.today_widget_day, TypedValue.COMPLEX_UNIT_SP, 72f)
-                    setTextViewTextSize(R.id.today_widget_month, TypedValue.COMPLEX_UNIT_SP, 20f)
+                    setInt(R.id.today_date_widget_root, "setBackgroundColor", WidgetAppearance.backgroundColor(context))
+                    setTextViewTextSize(R.id.today_widget_day, TypedValue.COMPLEX_UNIT_SP, 88f)
+                    setTextViewTextSize(R.id.today_widget_month, TypedValue.COMPLEX_UNIT_SP, 26f)
                     setTextViewTextSize(R.id.today_widget_year, TypedValue.COMPLEX_UNIT_SP, 12f)
                 }
             }
