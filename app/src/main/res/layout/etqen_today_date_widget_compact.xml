@@ -6,15 +6,15 @@
     <TextView android:id="@+id/today_widget_day"
         android:layout_width="match_parent" android:layout_height="0dp"
         android:layout_weight="1" android:gravity="center"
-        android:text="13" android:textColor="#FFFFFF" android:textSize="64sp"
+        android:text="13" android:textColor="#FFFFFF" android:textSize="88sp"
         android:textStyle="bold" android:includeFontPadding="false" android:maxLines="1"/>
     <TextView android:id="@+id/today_widget_month"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:gravity="center" android:maxLines="1" android:ellipsize="end"
         android:text="Meskerem" android:textColor="#DDEDE5"
-        android:textSize="14sp" android:textStyle="bold"/>
+        android:textSize="22sp" android:textStyle="bold"/>
     <TextView android:id="@+id/today_widget_year"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:gravity="center" android:text="2019 E.C."
-        android:textColor="#BBD8C8" android:textSize="9sp"/>
+        android:textColor="#BBD8C8" android:textSize="11sp"/>
 </LinearLayout>
