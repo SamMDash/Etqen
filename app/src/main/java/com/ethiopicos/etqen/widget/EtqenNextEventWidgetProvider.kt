@@ -28,6 +28,10 @@ class EtqenNextEventWidgetProvider : EtqenWidgetProvider() {
             cursor.add(Calendar.DAY_OF_YEAR,1)
         }
         val views=RemoteViews(context.packageName,R.layout.etqen_next_event_widget)
+        views.setInt(R.id.next_event_widget_root, "setBackgroundColor", WidgetAppearance.backgroundColor(context))
+        views.setTextViewTextSize(R.id.next_event_title, android.util.TypedValue.COMPLEX_UNIT_SP, 24f)
+        views.setTextViewTextSize(R.id.next_event_date, android.util.TypedValue.COMPLEX_UNIT_SP, 16f)
+        views.setTextViewTextSize(R.id.next_event_countdown, android.util.TypedValue.COMPLEX_UNIT_SP, 14f)
         val title=found?.second?.let{if(lang==Lang.AM)it.titleAm else it.titleEn}
             ?: if(lang==Lang.AM) "የሚቀጥለው በዓል አልተገኘም" else "No upcoming observance"
         val date=found?.first?.let{EtCalendar.format(it,lang)} ?: ""
