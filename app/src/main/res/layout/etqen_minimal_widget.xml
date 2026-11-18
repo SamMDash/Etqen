@@ -1,14 +1,15 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/minimal_widget_root"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:orientation="vertical" android:gravity="center_vertical"
     android:padding="6dp" android:background="#174B3D">
     <TextView android:id="@+id/minimal_ethiopian_date"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:text="1 Meskerem 2019" android:textColor="#FFFFFF"
-        android:textSize="18sp" android:textStyle="bold" android:maxLines="1"
+        android:textSize="26sp" android:textStyle="bold" android:maxLines="1"
         android:ellipsize="end"/>
     <TextView android:id="@+id/minimal_gregorian_date"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:text="Friday, 11 September" android:textColor="#DDEDE5"
-        android:textSize="10sp" android:maxLines="1" android:ellipsize="end"/>
+        android:textSize="13sp" android:maxLines="1" android:ellipsize="end"/>
 </LinearLayout>
