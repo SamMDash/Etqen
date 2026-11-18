@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import com.ethiopicos.etqen.widget.WidgetAppearance
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -116,6 +117,7 @@ class MainActivity : ComponentActivity() {
     val prefs= remember { ctx.getSharedPreferences("etqen",0) }
     var calendarNotificationEnabled by rememberSaveable { mutableStateOf(prefs.getBoolean("calendar_notification_enabled",false)) }
     var observanceRemindersEnabled by rememberSaveable { mutableStateOf(ObservanceReminders.isEnabled(ctx)) }
+    var widgetOpacity by rememberSaveable { mutableIntStateOf(prefs.getInt("widget_background_opacity", 100)) }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         calendarNotificationEnabled = granted
         CalendarNotification.setEnabled(ctx, granted)
@@ -194,7 +196,7 @@ class MainActivity : ComponentActivity() {
             Page.TODAY -> Today(lang,Modifier.padding(pad),dateRefreshToken)
             Page.CALENDAR -> CalendarPage(lang,Modifier.padding(pad),dateRefreshToken,temporaryDateMarks,{temporaryDateMarks=it})
             Page.CONVERT -> Converter(lang,Modifier.padding(pad))
-            Page.SETTINGS -> SettingsPage(lang,dark,{dark=it;prefs.edit().putBoolean("dark",it).apply()},calendarNotificationEnabled,onCalendarNotificationChange,observanceRemindersEnabled,onObservanceRemindersChange,Modifier.padding(pad))
+            Page.SETTINGS -> SettingsPage(lang,dark,{dark=it;prefs.edit().putBoolean("dark",it).apply()},calendarNotificationEnabled,onCalendarNotificationChange,observanceRemindersEnabled,onObservanceRemindersChange,widgetOpacity,{ value -> widgetOpacity=value; prefs.edit().putInt("widget_background_opacity",value).apply(); WidgetAppearance.refreshAll(ctx) },Modifier.padding(pad))
         } }
       }
     }
@@ -606,6 +608,8 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
     onCalendarNotificationChange:(Boolean)->Unit,
     observanceRemindersEnabled:Boolean,
     onObservanceRemindersChange:(Boolean)->Unit,
+    widgetOpacity:Int,
+    onWidgetOpacityChange:(Int)->Unit,
     modifier:Modifier=Modifier
 ) {
     val am=lang==Lang.AM
@@ -619,6 +623,21 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                     Text(if(am)"የመተግበሪያውን ገጽታ ቀይር" else "Use a darker color scheme",fontSize=12.sp,color=Muted)
                 }
                 Switch(checked=dark,onCheckedChange=onDark)
+            }
+        }
+        Text(if(am)"የዊጀት ገጽታ" else "WIDGET APPEARANCE",color=Muted,fontSize=11.sp,fontWeight=FontWeight.Bold)
+        Surface(color=MaterialTheme.colorScheme.surface,shape=RoundedCornerShape(20.dp)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment=Alignment.CenterVertically) {
+                    Text(if(am)"የጀርባ ግልጽነት" else "Background opacity",fontWeight=FontWeight.SemiBold,modifier=Modifier.weight(1f))
+                    Text("$widgetOpacity%",fontWeight=FontWeight.Bold,color=Forest)
+                }
+                Slider(value=widgetOpacity.toFloat(),onValueChange={onWidgetOpacityChange(it.toInt())},valueRange=0f..100f,steps=19)
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
+                    Text(if(am)"ግልጽ" else "Transparent",fontSize=11.sp,color=Muted)
+                    Text(if(am)"ጠንካራ" else "Solid",fontSize=11.sp,color=Muted)
+                }
+                Text(if(am)"ለሁሉም የEtqen ዊጀቶች ይተገበራል።" else "Applies to all Etqen home-screen widgets immediately.",fontSize=11.sp,color=Muted)
             }
         }
         Text(if(am)"የቀን ማሳያ" else "DATE AT A GLANCE",color=Muted,fontSize=11.sp,fontWeight=FontWeight.Bold)
