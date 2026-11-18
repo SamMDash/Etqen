@@ -43,18 +43,23 @@ class EtqenMonthWidgetProvider : EtqenWidgetProvider() {
                     setTextViewText(R.id.today_widget_day, today.day.toString())
                     setTextViewText(R.id.today_widget_month, EtCalendar.month(today, lang))
                     setTextViewText(R.id.today_widget_year, today.year.toString() + " E.C.")
+                    setInt(R.id.today_date_widget_root, "setBackgroundColor", WidgetAppearance.backgroundColor(context))
+                    setTextViewTextSize(R.id.today_widget_day, TypedValue.COMPLEX_UNIT_SP, (height * 0.95f).coerceIn(54f, 96f))
+                    setTextViewTextSize(R.id.today_widget_month, TypedValue.COMPLEX_UNIT_SP, (width * 0.15f).coerceIn(15f, 24f))
                     setOnClickPendingIntent(R.id.today_date_widget_root, pending)
                 }
             } else {
                 RemoteViews(context.packageName, R.layout.etqen_month_widget).apply {
                     setTextViewText(R.id.month_widget_title, EtCalendar.month(today, lang) + " " + today.year)
+                    setInt(R.id.month_widget_root, "setBackgroundColor", WidgetAppearance.backgroundColor(context))
+                    setTextViewTextSize(R.id.month_widget_title, TypedValue.COMPLEX_UNIT_SP, 22f)
                     val weekdayLabels = if (lang == Lang.AM)
                         listOf("እ", "ሰ", "ማ", "ረ", "ሐ", "ዓ", "ቅ")
                     else listOf("Su", "Mo", "Tu", "We", "Th", "Fr", "Sa")
                     weekdayLabels.forEachIndexed { index, label ->
                         setTextViewText(dayViewId(index), label)
                         setTextColor(dayViewId(index), Color.rgb(187, 216, 200))
-                        setTextViewTextSize(dayViewId(index), TypedValue.COMPLEX_UNIT_SP, 10f)
+                        setTextViewTextSize(dayViewId(index), TypedValue.COMPLEX_UNIT_SP, 13f)
                     }
 
                     val firstDay = EtCalendar.firstDay(today.year, today.month)
@@ -66,7 +71,7 @@ class EtqenMonthWidgetProvider : EtqenWidgetProvider() {
                         val valid = day in 1..monthLength
                         setTextViewText(viewId, if (valid) day.toString() else "")
                         setTextColor(viewId, Color.rgb(245, 240, 223))
-                        setTextViewTextSize(viewId, TypedValue.COMPLEX_UNIT_SP, 12f)
+                        setTextViewTextSize(viewId, TypedValue.COMPLEX_UNIT_SP, 15f)
                         if (valid && day == today.day) {
                             setInt(viewId, "setBackgroundResource", R.drawable.etqen_widget_today_cell)
                             setTextColor(viewId, Color.rgb(23, 75, 61))
