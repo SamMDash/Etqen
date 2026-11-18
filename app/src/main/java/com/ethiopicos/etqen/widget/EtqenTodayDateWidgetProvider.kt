@@ -47,7 +47,9 @@ class EtqenTodayDateWidgetProvider : EtqenWidgetProvider() {
                     setInt(R.id.today_date_widget_root, "setBackgroundColor", WidgetAppearance.backgroundColor(context))
                     // Scale the date to the actual compact widget height instead of leaving
                     // a small fixed numeral surrounded by unused space.
-                    val daySize = (minHeight * 0.95f).coerceIn(54f, 96f)
+                    val baseDaySize = (minHeight * 0.95f).coerceIn(54f, 96f)
+                    // Reduce only the smallest footprint's numeral by about 45%.
+                    val daySize = if (minWidth <= 140 && minHeight <= 85) baseDaySize * 0.55f else baseDaySize
                     val monthSize = (minWidth * 0.15f).coerceIn(15f, 24f)
                     setTextViewTextSize(R.id.today_widget_day, TypedValue.COMPLEX_UNIT_SP, daySize)
                     setTextViewTextSize(R.id.today_widget_month, TypedValue.COMPLEX_UNIT_SP, monthSize)
