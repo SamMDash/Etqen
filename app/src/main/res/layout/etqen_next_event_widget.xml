@@ -8,13 +8,13 @@
         android:textSize="10sp" android:textStyle="bold"/>
     <TextView android:id="@+id/next_event_title" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:layout_marginTop="5dp"
-        android:text="Fasika" android:textColor="#FFFFFF" android:textSize="19sp"
+        android:text="Fasika" android:textColor="#FFFFFF" android:textSize="24sp"
         android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
     <TextView android:id="@+id/next_event_date" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:layout_marginTop="2dp"
-        android:text="29 Miyazya 2019" android:textColor="#DDEDE5" android:textSize="12sp"/>
+        android:text="29 Miyazya 2019" android:textColor="#DDEDE5" android:textSize="16sp"/>
     <TextView android:id="@+id/next_event_countdown" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:layout_marginTop="4dp"
-        android:text="In 12 days" android:textColor="#E5C477" android:textSize="11sp"
+        android:text="In 12 days" android:textColor="#E5C477" android:textSize="14sp"
         android:textStyle="bold"/>
 </LinearLayout>
