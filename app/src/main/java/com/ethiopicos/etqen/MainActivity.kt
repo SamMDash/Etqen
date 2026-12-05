@@ -508,7 +508,15 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                                 Text(appointment.title, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1)
                                 val timeLabel = appointment.timeMinutes?.let { "%02d:%02d".format(it / 60, it % 60) } ?: if (am) "ቀኑን ሙሉ" else "All day"
                                 Text(EtCalendar.format(occurrenceDate, lang) + " • " + timeLabel, fontSize = 11.sp, color = Muted)
-                                if (occurrenceMillis < System.currentTimeMillis()) Text(if (am) "ከጊዜው ያለፈ" else "Overdue", fontSize = 10.sp, color = MaterialTheme.colorScheme.error)
+                                val eventInstant = Calendar.getInstance(java.util.TimeZone.getTimeZone("Africa/Addis_Ababa")).apply {
+                                    timeInMillis = occurrenceMillis
+                                    val minutes = appointment.timeMinutes
+                                    set(Calendar.HOUR_OF_DAY, if (minutes == null) 8 else minutes / 60)
+                                    set(Calendar.MINUTE, if (minutes == null) 0 else minutes % 60)
+                                    set(Calendar.SECOND, 0)
+                                    set(Calendar.MILLISECOND, 0)
+                                }.timeInMillis
+                                if (eventInstant < System.currentTimeMillis()) Text(if (am) "ከጊዜው ያለፈ" else "Overdue", fontSize = 10.sp, color = MaterialTheme.colorScheme.error)
                                 if (appointment.recurrenceIntervalWeeks > 0) Text(if (am) "ተደጋጋሚ" else "Repeats every ${appointment.recurrenceIntervalWeeks} week(s)", fontSize = 10.sp, color = MaterialTheme.colorScheme.primary)
                             }
                             TextButton(onClick = {
@@ -689,7 +697,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             if (events.isNotEmpty()) Box(Modifier.size(4.dp).background(if (isToday || isTemporary) Color.White else Color(0xFFB88732), CircleShape))
-                                            if (appointments.any { it.targetDate == date }) Box(Modifier.size(4.dp).background(if (isToday || isTemporary) Color(0xFFE8D5FF) else Color(0xFF8A55B5), CircleShape))
+                                            if (appointments.any { AppointmentCalculator.occursOnDate(it, date) }) Box(Modifier.size(4.dp).background(if (isToday || isTemporary) Color(0xFFE8D5FF) else Color(0xFF8A55B5), CircleShape))
                                             if (isTemporary && events.isEmpty() && appointments.none { it.targetDate == date }) Box(Modifier.size(4.dp).background(Color.White.copy(alpha=.9f),CircleShape))
                                         }
                                     }
@@ -728,7 +736,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
         val monthEvents = (1..EtDate.monthLength(visibleMonth.year,visibleMonth.month)).flatMap { day ->
             calendarEvents(EtDate(visibleMonth.year,visibleMonth.month,day)).map { day to it }
         }
-        val monthAppointments = appointments.filter { it.targetDate.year==visibleMonth.year && it.targetDate.month==visibleMonth.month }
+        val monthAppointments = appointments.filter { appointment -> (1..EtDate.monthLength(visibleMonth.year, visibleMonth.month)).any { day -> AppointmentCalculator.occursOnDate(appointment, EtDate(visibleMonth.year, visibleMonth.month, day)) } }
         if(monthEvents.isNotEmpty()) {
             Text(
                 if(am)"በዚህ ወር የሚከበሩ በዓላት" else "FEASTS THIS MONTH",
@@ -796,7 +804,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
 
     selected?.let { date ->
         val events = calendarEvents(date)
-        val dayAppointments = appointments.filter { it.targetDate == date }
+        val dayAppointments = appointments.filter { AppointmentCalculator.occursOnDate(it, date) }
         val isTemporarilyMarked = date in temporaryMarks
         AlertDialog(
             onDismissRequest = { selected = null },
@@ -869,6 +877,9 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                             .putExtra(CalendarContract.Events.DTEND, end.timeInMillis)
                             .putExtra(CalendarContract.Events.ALL_DAY, appointment.timeMinutes == null)
                             .putExtra(CalendarContract.Events.EVENT_TIMEZONE, "Africa/Addis_Ababa")
+                        if (appointment.recurrenceIntervalWeeks > 0) {
+                            insert.putExtra(CalendarContract.Events.RRULE, "FREQ=WEEKLY;INTERVAL=${appointment.recurrenceIntervalWeeks}")
+                        }
                         context.startActivity(insert)
                     }) { Text(if (am) "ወደ ስልኩ ቀን መቁጠሪያ ጨምር" else "Add to device calendar") }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
