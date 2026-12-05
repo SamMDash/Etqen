@@ -1,5 +1,7 @@
 package com.ethiopicos.etqen
 
+import com.ethiopicos.etqen.core.calendar.EtCalendar
+
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent

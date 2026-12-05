@@ -1,5 +1,11 @@
 package com.ethiopicos.etqen.widget
 
+import com.ethiopicos.etqen.core.calendar.CalendarEvent
+
+import com.ethiopicos.etqen.core.calendar.EtDate
+
+import com.ethiopicos.etqen.core.calendar.EtCalendar
+
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.Context

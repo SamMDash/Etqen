@@ -1,5 +1,8 @@
 package com.ethiopicos.etqen
 
+import com.ethiopicos.etqen.core.calendar.EtCalendar
+import com.ethiopicos.etqen.core.calendar.EtDate
+
 import android.app.Activity
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -9,9 +12,6 @@ import android.os.Build
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import android.icu.util.EthiopicCalendar
-import android.icu.util.TimeZone
-import android.icu.util.ULocale
 import android.os.Bundle
 import android.provider.CalendarContract
 import android.view.View
@@ -112,47 +112,6 @@ private fun GlassPanel(
     )
 }
 
-data class EtDate(val year: Int, val month: Int, val day: Int) {
-    init {
-        require(year > 0 && month in 1..13 && day in 1..monthLength(year, month)) { "Invalid Ethiopian date" }
-    }
-    companion object {
-        fun leap(year: Int) = Math.floorMod(year + 1, 4) == 0
-        fun monthLength(year: Int, month: Int) = when (month) {
-            in 1..12 -> 30
-            13 -> if (leap(year)) 6 else 5
-            else -> throw IllegalArgumentException("Month must be 1..13")
-        }
-    }
-}
-
-enum class Lang { AM, EN }
-private enum class Page { TODAY, CALENDAR, CONVERT, SETTINGS }
-
-object EtCalendar {
-    private val zone get() = TimeZone.getTimeZone("Africa/Addis_Ababa")
-    private val locale = ULocale("en_US@calendar=ethiopic")
-    val monthsAm = listOf("መስከረም","ጥቅምት","ሕዳር","ታኅሣሥ","ጥር","የካቲት","መጋቢት","ሚያዝያ","ግንቦት","ሰኔ","ሐምሌ","ነሐሴ","ጳጉሜ")
-    val monthsEn = listOf("Meskerem","Tikimt","Hidar","Tahsas","Tir","Yekatit","Megabit","Miyazya","Ginbot","Sene","Hamle","Nehasse","Pagume")
-    val daysAm = listOf("እሑድ","ሰኞ","ማክሰኞ","ረቡዕ","ሐሙስ","ዓርብ","ቅዳሜ")
-    val daysEn = listOf("Sun","Mon","Tue","Wed","Thu","Fri","Sat")
-    fun from(date: Date): EtDate {
-        val c = EthiopicCalendar(zone, locale); c.timeInMillis = date.time
-        return EtDate(c.get(Calendar.YEAR), c.get(Calendar.MONTH)+1, c.get(Calendar.DAY_OF_MONTH))
-    }
-    fun to(date: EtDate): Date {
-        val c = EthiopicCalendar(zone, locale); c.isLenient = false; c.clear()
-        c.set(Calendar.YEAR,date.year); c.set(Calendar.MONTH,date.month-1); c.set(Calendar.DAY_OF_MONTH,date.day)
-        c.set(Calendar.HOUR_OF_DAY,12); return Date(c.timeInMillis)
-    }
-    fun today() = from(Date())
-    fun month(date: EtDate, lang: Lang) = (if (lang==Lang.AM) monthsAm else monthsEn)[date.month-1]
-    fun format(date: EtDate, lang: Lang) = "${date.day} ${month(date,lang)} ${date.year}"
-    fun firstDay(year:Int,month:Int):Int {
-        val c=Calendar.getInstance(java.util.TimeZone.getTimeZone("Africa/Addis_Ababa"))
-        c.time=to(EtDate(year,month,1)); return c.get(Calendar.DAY_OF_WEEK)-Calendar.SUNDAY
-    }
-}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { EtqenApp() } }
@@ -444,70 +403,6 @@ private fun LiquidGlassDock(
     }
 }
 
-data class CalendarEvent(val titleAm:String,val titleEn:String,val detailAm:String,val detailEn:String,val category:String)
-private fun addEthiopianDays(start:EtDate,days:Int):EtDate {
-    val calendar=Calendar.getInstance(java.util.TimeZone.getTimeZone("Africa/Addis_Ababa"))
-    calendar.time=EtCalendar.to(start)
-    calendar.add(Calendar.DAY_OF_YEAR,days)
-    return EtCalendar.from(calendar.time)
-}
-private fun orthodoxMovableEvents(year:Int):Map<Pair<Int,Int>,CalendarEvent> {
-    val ameteAlem=5500+year
-    val medeb=Math.floorMod(ameteAlem,19)
-    val wember=Math.floorMod(medeb+18,19)
-    val abekte=(wember*11)%30
-    val metqi=30-abekte
-    val metqiMonth=if(metqi>14) 1 else 2
-    val weekday=Calendar.getInstance(java.util.TimeZone.getTimeZone("Africa/Addis_Ababa")).run {
-        time=EtCalendar.to(EtDate(year,metqiMonth,metqi)); get(Calendar.DAY_OF_WEEK)
-    }
-    val tewsak=when(weekday){Calendar.SUNDAY->7;Calendar.MONDAY->6;Calendar.TUESDAY->5;Calendar.WEDNESDAY->4;Calendar.THURSDAY->3;Calendar.FRIDAY->2;else->8}
-    val mebaja=metqi+tewsak
-    val nineveh=if(metqi>14) { if(mebaja<=30) EtDate(year,5,mebaja) else EtDate(year,6,mebaja-30) } else EtDate(year,6,mebaja)
-    val definitions=listOf(
-        Triple(0,"ጾመ ነነዌ","Fast of Nineveh"),
-        Triple(14,"ዐቢይ ጾም","Great Lent begins"),
-        Triple(41,"ደብረ ዘይት","Debre Zeit"),
-        Triple(62,"ሆሳዕና","Hosanna (Palm Sunday)"),
-        Triple(67,"ስቅለት","Siklet (Good Friday)"),
-        Triple(69,"ትንሳኤ","Fasika (Easter)"),
-        Triple(93,"ርክበ ካህናት","Rikbe Kahinat"),
-        Triple(108,"ዕርገት","Ascension"),
-        Triple(118,"ጰራቅሊጦስ","Pentecost"),
-        Triple(119,"ጾመ ሐዋርያት","Apostles' Fast begins")
-    )
-    return definitions.associate { (offset,am,en) ->
-        val date=addEthiopianDays(nineveh,offset)
-        (date.month to date.day) to CalendarEvent(am,en,"በባሕረ ሐሳብ ስሌት የሚወሰን ተንቀሳቃሽ የኦርቶዶክስ በዓል/ጾም።","Movable Orthodox observance calculated from the Fast of Nineveh using Bahire Hasab.","Orthodox • Movable")
-    }
-}
-fun calendarEvents(date:EtDate):List<CalendarEvent> = buildList {
-    val gennaDay=if(EtDate.leap(date.year-1)) 28 else 29
-    val fixed = when(date.month to date.day) {
-        1 to 1 -> CalendarEvent("እንቁጣጣሽ","Ethiopian New Year","የአዲስ ዓመት መጀመሪያ።","Ethiopian New Year; start of the year.","Public / Cultural")
-        1 to 17 -> CalendarEvent("መስቀል","Meskel","የመስቀል በዓል።","Finding of the True Cross.","Orthodox / Public")
-        2 to 5 -> CalendarEvent("አቡነ ገብረ መንፈስ ቅዱስ","Abune Gebre Menfes Kidus","የቅዱሱ መታሰቢያ።","Commemoration of Abune Gebre Menfes Kidus.","Orthodox")
-        2 to 14 -> CalendarEvent("አቡነ አረጋዊ","Abune Aregawi","የቅዱሱ መታሰቢያ።","Commemoration of Abune Aregawi.","Orthodox")
-        3 to 21 -> CalendarEvent("ጽዮን ማርያም","Tsion Mariam","የጽዮን ማርያም በዓል።","Tsion Mariam feast.","Orthodox")
-        5 to 12 -> CalendarEvent("ቃና ዘገሊላ","Kana Zegelila","የቃና ዘገሊላ በዓል።","Wedding at Cana.","Orthodox")
-        6 to 16 -> CalendarEvent("ኪዳነ ምሕረት","Kidane Mihret","የኪዳነ ምሕረት በዓል።","Kidane Mihret feast.","Orthodox")
-        7 to 29 -> CalendarEvent("ብሥራት","Bisrat (Annunciation)","የብሥራት በዓል።","Annunciation.","Orthodox")
-        9 to 1 -> CalendarEvent("ልደታ ለማርያም","Lideta Mariam","የማርያም ልደት በዓል።","Nativity of the Virgin Mary.","Orthodox")
-        4 to gennaDay -> CalendarEvent("ገና","Genna (Christmas)","የልደት በዓል።","Ethiopian Orthodox Christmas.","Orthodox / Public")
-        5 to 11 -> CalendarEvent("ጥምቀት","Timket (Epiphany)","የጥምቀት በዓል።","Ethiopian Orthodox Epiphany.","Orthodox / Public")
-        6 to 23 -> CalendarEvent("የዓድዋ ድል","Adwa Victory Day","የዓድዋ ድል መታሰቢያ።","Commemoration of the victory at Adwa.","Public")
-        3 to 29 -> CalendarEvent("የብሔረሰቦች ቀን","Nations, Nationalities and Peoples' Day","የብሔረሰቦች ቀን መታሰቢያ።","Ethiopia's Nations, Nationalities and Peoples' Day.","Public")
-        8 to 23 -> CalendarEvent("የሠራተኞች ቀን","International Workers' Day","የሠራተኞች ቀን።","International Workers' Day.","Public")
-        8 to 27 -> CalendarEvent("የአርበኞች ድል ቀን","Patriots' Victory Day","የአርበኞች ድል መታሰቢያ።","Patriots' Victory Day.","Public")
-        9 to 20 -> CalendarEvent("የግንቦት 20 ቀን","Derg Downfall Day","የግንቦት 20 መታሰቢያ።","Derg Downfall Day.","Public")
-        12 to 16 -> CalendarEvent("ፍልሰታ","Filseta (Assumption)","የፍልሰታ በዓል።","Dormition / Assumption of the Virgin Mary.","Orthodox")
-        else -> null
-    }
-    if(fixed!=null) add(fixed)
-    orthodoxMovableEvents(date.year)[date.month to date.day]?.let{add(it)}
-    if(date.month==4 && date.day==28) add(CalendarEvent("የገና ጾመ ገኃድ","Genna Eve Fast","የገና ዋዜማ ጾም።","Eve-of-Genna fast day.","Orthodox • Fast"))
-    if(date.month==5 && date.day==10) add(CalendarEvent("የጥምቀት ጾመ ገኃድ","Timket Eve Fast","የጥምቀት ዋዜማ ጾም።","Eve-of-Timket fast day.","Orthodox • Fast"))
-}
 private const val CALENDAR_INITIAL_PAGE = 1000
 
 private fun monthAtOffset(start: EtDate, offset: Int): EtDate {

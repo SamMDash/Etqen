@@ -1,5 +1,7 @@
 package com.ethiopicos.etqen.widget
 
+import com.ethiopicos.etqen.core.calendar.EtCalendar
+
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -10,7 +12,6 @@ import android.content.Intent
 import android.widget.RemoteViews
 import com.ethiopicos.etqen.MainActivity
 import com.ethiopicos.etqen.R
-import com.ethiopicos.etqen.EtCalendar
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale

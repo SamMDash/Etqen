@@ -1,12 +1,13 @@
 package com.ethiopicos.etqen.widget
 
+import com.ethiopicos.etqen.core.calendar.EtCalendar
+
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.util.TypedValue
 import android.widget.RemoteViews
-import com.ethiopicos.etqen.EtCalendar
 import com.ethiopicos.etqen.Lang
 import com.ethiopicos.etqen.MainActivity
 import com.ethiopicos.etqen.R
