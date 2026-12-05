@@ -16,8 +16,7 @@ android {
         // Retain only the app's supported UI locales to reduce packaged resources.
         resourceConfigurations += listOf("en", "am")
     }
-    // Ship device-specific APKs to avoid bundling unused native ABIs.
-    // Keep a universal APK as a compatibility fallback.
+    // ARM APKs are distributed; x86_64 is included for emulator CI and filtered from release artifacts.
     splits {
         abi {
             isEnable = true
