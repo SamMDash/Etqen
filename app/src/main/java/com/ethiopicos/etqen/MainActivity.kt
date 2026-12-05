@@ -478,7 +478,11 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
         }
     }
 
-    Column(modifier.fillMaxSize().padding(start=16.dp,end=16.dp,top=88.dp,bottom=108.dp)) {
+    Column(
+        modifier.fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(start=16.dp,end=16.dp,top=88.dp,bottom=108.dp)
+    ) {
         GlassPanel(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(26.dp),dark=MaterialTheme.colorScheme.background.red < .1f) {
             Row(
                 verticalAlignment=Alignment.CenterVertically,
@@ -531,7 +535,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
 
         HorizontalPager(
             state = pagerState,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height(297.dp),
             beyondViewportPageCount = 1,
             userScrollEnabled = true,
             pageSpacing = 0.dp,
@@ -550,9 +554,12 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
             val monthDays = EtDate.monthLength(shownYear,shownMonth)
             val firstWeekday = EtCalendar.firstDay(shownYear,shownMonth)
             val cellCount = ((firstWeekday + monthDays + 6) / 7) * 7
-            val weekHeight = if (cellCount > 35) 44.dp else 50.dp
+            val weekHeight = 44.dp
 
-            Column(Modifier.fillMaxSize().graphicsLayer { scaleX = pageMotion; scaleY = pageMotion; alpha = pageFade }) {
+            Column(
+                Modifier.fillMaxSize().graphicsLayer { scaleX = pageMotion; scaleY = pageMotion; alpha = pageFade },
+                verticalArrangement = Arrangement.Center
+            ) {
                 Row(
                     Modifier.fillMaxWidth().height(32.dp).padding(bottom=5.dp),
                     verticalAlignment=Alignment.CenterVertically
