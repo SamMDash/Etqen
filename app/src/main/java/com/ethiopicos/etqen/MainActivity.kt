@@ -79,8 +79,8 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-private val Forest = Color(0xFF174B3D)
-private val Mint = Color(0xFFDDEDE5)
+private val Forest = Color(0xFF43546F)
+private val Mint = Color(0xFFE1E7F0)
 private val Muted = Color(0xFF737B85)
 
 private val LocalGlassHazeState = staticCompositionLocalOf<HazeState?> { null }
@@ -96,7 +96,7 @@ private fun GlassPanel(
     val hazeState = LocalGlassHazeState.current
     val hazeStyle = LocalGlassHazeStyle.current
     val top = if (dark) Color(0xFF303642).copy(alpha = .48f) else Color.White.copy(alpha = .42f)
-    val bottom = if (dark) Color(0xFF171B23).copy(alpha = .42f) else Color(0xFFEAF4EE).copy(alpha = .32f)
+    val bottom = if (dark) Color(0xFF171B23).copy(alpha = .42f) else Color(0xFFE9EDF3).copy(alpha = .30f)
     val edge = if (dark) Color.White.copy(alpha = .24f) else Color.White.copy(alpha = .72f)
     val glassModifier = if (hazeState != null && hazeStyle != null) {
         modifier.clip(shape).hazeEffect(state = hazeState, style = hazeStyle)
@@ -223,9 +223,10 @@ class MainActivity : ComponentActivity() {
         surfaceVariant=Color(0xFF252832), onSurface=Color(0xFFE8EAF0),
         onBackground=Color(0xFFE8EAF0), outline=Color(0xFF626978)
     ) else lightColorScheme(
-        primary=Forest, secondary=Color(0xFF527A66),
-        background=Color(0xFFF0F5F1), surface=Color(0xFFF9FCFA),
-        surfaceVariant=Color(0xFFE5EFE8), onSurface=Color(0xFF17271F)
+        primary=Forest, secondary=Color(0xFF687A94), tertiary=Color(0xFF8A789F),
+        background=Color(0xFFF3F4F6), surface=Color(0xFFFCFCFD),
+        surfaceVariant=Color(0xFFE9ECF1), onSurface=Color(0xFF202633),
+        onBackground=Color(0xFF202633), outline=Color(0xFFB8C0CC)
     )
     val hazeState = remember { HazeState() }
     val glassHazeState = remember { HazeState() }
@@ -255,8 +256,8 @@ class MainActivity : ComponentActivity() {
             ) },
             bottomBar={ LiquidGlassDock(page=page, onPageSelected={ page=it }, lang=lang, dark=dark, hazeState=hazeState, hazeStyle=hazeStyle) }
         ) { _ ->
-            val glowA = if (dark) Color(0xFF626D85).copy(alpha = .20f) else Color(0xFFB4D8C1).copy(alpha = .88f)
-            val glowB = if (dark) Color(0xFF555D70).copy(alpha = .16f) else Color(0xFFD6E8DD).copy(alpha = .92f)
+            val glowA = if (dark) Color(0xFF626D85).copy(alpha = .20f) else Color(0xFFC9D2E0).copy(alpha = .76f)
+            val glowB = if (dark) Color(0xFF555D70).copy(alpha = .16f) else Color(0xFFE2E6ED).copy(alpha = .90f)
             Box(Modifier.fillMaxSize()) {
                 Box(
                     Modifier
@@ -307,9 +308,9 @@ private fun LiquidGlassDock(
 ) {
     val shape = RoundedCornerShape(28.dp)
     val dockTop = if (dark) Color(0xFF343B4A).copy(alpha = .22f) else Color.White.copy(alpha = .18f)
-    val dockBottom = if (dark) Color(0xFF171A22).copy(alpha = .30f) else Color(0xFFE5F0E9).copy(alpha = .16f)
+    val dockBottom = if (dark) Color(0xFF171A22).copy(alpha = .30f) else Color(0xFFE8ECF2).copy(alpha = .18f)
     val edge = if (dark) Color.White.copy(alpha = .22f) else Color.White.copy(alpha = .96f)
-    val inactive = if (dark) Color(0xFFADB4C3) else Color(0xFF60766A)
+    val inactive = if (dark) Color(0xFFADB4C3) else Color(0xFF687386)
     val active = if (dark) Color(0xFFE6ECFF) else Forest
     val items = listOf(
         Triple(Page.TODAY, Icons.Default.Home, if (lang == Lang.AM) "ዛሬ" else "Today"),
@@ -345,7 +346,7 @@ private fun LiquidGlassDock(
                 val selected = page == destination
                 val selectedColor by animateColorAsState(
                     targetValue = if (selected) {
-                        if (dark) Color(0xFFB9C8EF).copy(alpha = .25f) else Color(0xFFB9DCC8).copy(alpha = .48f)
+                        if (dark) Color(0xFFB9C8EF).copy(alpha = .25f) else Color(0xFFD4DCE8).copy(alpha = .58f)
                     } else Color.Transparent,
                     animationSpec = spring(dampingRatio = .78f, stiffness = 480f),
                     label = "dock-selection"
@@ -407,10 +408,10 @@ private fun LiquidGlassDock(
     val am=lang==Lang.AM; val ctx=LocalContext.current
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start=18.dp, end=18.dp, top=88.dp, bottom=108.dp),verticalArrangement=Arrangement.spacedBy(18.dp)) {
         GlassPanel(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(30.dp),dark=true) {
-            Column(Modifier.background(Brush.linearGradient(listOf(if (MaterialTheme.colorScheme.background.red < .1f) Color(0xFF66718B).copy(alpha=.20f) else Color(0xFF245B46).copy(alpha=.30f), Color.Transparent))).padding(24.dp),verticalArrangement=Arrangement.spacedBy(13.dp)) {
-                Text(if(am)"ዛሬ በኢትዮጵያ ቀን አቆጣጠር" else "TODAY IN THE ETHIOPIAN CALENDAR",color=if (MaterialTheme.colorScheme.background.red < .1f) Color(0xFFC8D2EC) else Color(0xFFBBD8C8),fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.25.sp)
+            Column(Modifier.background(Brush.linearGradient(listOf(if (MaterialTheme.colorScheme.background.red < .1f) Color(0xFF66718B).copy(alpha=.20f) else Color(0xFF586B87).copy(alpha=.24f), Color.Transparent))).padding(24.dp),verticalArrangement=Arrangement.spacedBy(13.dp)) {
+                Text(if(am)"ዛሬ በኢትዮጵያ ቀን አቆጣጠር" else "TODAY IN THE ETHIOPIAN CALENDAR",color=if (MaterialTheme.colorScheme.background.red < .1f) Color(0xFFC8D2EC) else Color(0xFFD7DFEA),fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.25.sp)
                 Text(EtCalendar.format(et,lang),color=Color.White,fontSize=29.sp,fontWeight=FontWeight.Bold,lineHeight=36.sp)
-                Text(greg,color=if (MaterialTheme.colorScheme.background.red < .1f) Color(0xFFCBD1DF) else Color(0xFFD7E8DE),fontSize=14.sp)
+                Text(greg,color=if (MaterialTheme.colorScheme.background.red < .1f) Color(0xFFCBD1DF) else Color(0xFFE0E5ED),fontSize=14.sp)
                 HorizontalDivider(color=Color.White.copy(alpha=.2f))
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
                     Column { Text(if(am)"ዓመተ ምሕረት" else "ETHIOPIAN YEAR",color=Mint,fontSize=10.sp);Text(et.year.toString(),color=Color.White,fontSize=25.sp,fontWeight=FontWeight.Bold) }
@@ -553,7 +554,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
             }
         }
         Row(Modifier.fillMaxWidth().padding(vertical=5.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-            Text(if(am)"ዛሬ" else "Today",color=Forest,fontSize=12.sp,fontWeight=FontWeight.SemiBold,
+            Text(if(am)"ዛሬ" else "Today",color=MaterialTheme.colorScheme.primary,fontSize=12.sp,fontWeight=FontWeight.SemiBold,
                 modifier=Modifier.clickable { scope.launch { pagerState.animateScrollToPage(CALENDAR_INITIAL_PAGE) }; selected=today }.padding(8.dp))
             TextButton(onClick={ plannerReference=selected ?: today; showAppointmentPlanner=true }) {
                 Text(if(am)"ቀጠሮ ያቅዱ" else "Plan appointment")
@@ -609,7 +610,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                                         targetValue = when {
                                             isTemporary -> Color(0xFF8A55B5)
                                             isToday -> Forest
-                                            isSelected -> if (MaterialTheme.colorScheme.background.red < .1f) Color(0xFF343B50) else Color(0xFFDCECE2)
+                                            isSelected -> if (MaterialTheme.colorScheme.background.red < .1f) Color(0xFF343B50) else Color(0xFFE4E9F0)
                                             else -> Color.Transparent
                                         },
                                         animationSpec = androidx.compose.animation.core.spring(dampingRatio = .78f, stiffness = 500f),
@@ -669,7 +670,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
         }
 
         Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.fillMaxWidth().padding(top=8.dp)) {
-            Box(Modifier.size(7.dp).background(Forest,CircleShape));Text(if(am)" ዛሬ" else " Today",fontSize=10.sp,color=Muted)
+            Box(Modifier.size(7.dp).background(MaterialTheme.colorScheme.primary,CircleShape));Text(if(am)" ዛሬ" else " Today",fontSize=10.sp,color=Muted)
             Spacer(Modifier.width(12.dp));Box(Modifier.size(7.dp).background(Color(0xFFB88732),CircleShape));Text(if(am)" በዓል" else " Feast",fontSize=10.sp,color=Muted)
             Spacer(Modifier.width(12.dp));Box(Modifier.size(7.dp).background(Color(0xFF8A55B5),CircleShape));Text(if(am)" ቀጠሮ" else " Appointment",fontSize=10.sp,color=Muted)
         }
@@ -686,7 +687,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
         if(monthEvents.isNotEmpty()) {
             Text(if(am)"በዚህ ወር የሚከበሩ በዓላት" else "THIS MONTH",fontWeight=FontWeight.SemiBold,fontSize=13.sp,modifier=Modifier.padding(top=10.dp,bottom=4.dp))
             monthEvents.forEach { (day,event) ->
-                Text(day.toString() + " • " + (if(am)event.titleAm else event.titleEn),fontSize=12.sp,color=Forest,
+                Text(day.toString() + " • " + (if(am)event.titleAm else event.titleEn),fontSize=12.sp,color=MaterialTheme.colorScheme.onSurface,
                     modifier=Modifier.fillMaxWidth().clickable { selected=EtDate(visibleMonth.year,visibleMonth.month,day) }.padding(vertical=3.dp))
             }
         }
@@ -723,7 +724,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                     }
                 }
                 events.forEach { event ->
-                    Text(if(am)event.titleAm else event.titleEn,fontWeight=FontWeight.Bold,color=Forest)
+                    Text(if(am)event.titleAm else event.titleEn,fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.onSurface)
                     Text(if(am)event.detailAm else event.detailEn,fontSize=13.sp)
                     Text(event.category.uppercase(),fontSize=10.sp,color=Muted)
                 }
