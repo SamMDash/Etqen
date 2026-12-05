@@ -24,6 +24,8 @@ import java.util.TimeZone
 object AppointmentReminders {
     private const val CHANNEL_ID = "etqen_appointments"
     private const val ACTION_REMIND = "com.ethiopicos.etqen.ACTION_APPOINTMENT_REMINDER"
+    private const val ACTION_SNOOZE = "com.ethiopicos.etqen.ACTION_APPOINTMENT_SNOOZE"
+    private const val ACTION_COMPLETE = "com.ethiopicos.etqen.ACTION_APPOINTMENT_COMPLETE"
 
     suspend fun scheduleAll(context: Context) {
         val repository = AppointmentRepository(context)
@@ -37,10 +39,13 @@ object AppointmentReminders {
         if (leadMinutes !in setOf(0, 15, 60, 1440)) return
 
         val zone = TimeZone.getTimeZone("Africa/Addis_Ababa")
+        val occurrenceMillis = AppointmentCalculator.nextOccurrence(appointment, System.currentTimeMillis())
+            ?: appointment.targetMillis
         val triggerAt = Calendar.getInstance(zone).apply {
-            timeInMillis = appointment.targetMillis
-            set(Calendar.HOUR_OF_DAY, 8)
-            set(Calendar.MINUTE, 0)
+            timeInMillis = occurrenceMillis
+            val minutes = appointment.timeMinutes
+            set(Calendar.HOUR_OF_DAY, if (minutes == null) 8 else minutes / 60)
+            set(Calendar.MINUTE, if (minutes == null) 0 else minutes % 60)
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
             add(Calendar.MINUTE, -leadMinutes)
@@ -50,7 +55,7 @@ object AppointmentReminders {
         val intent = reminderIntent(context, appointment.id).apply {
             putExtra("appointment_id", appointment.id)
             putExtra("appointment_title", appointment.title)
-            putExtra("appointment_target", appointment.targetMillis)
+            putExtra("appointment_target", occurrenceMillis)
         }
         val pending = PendingIntent.getBroadcast(
             context,
@@ -81,6 +86,16 @@ object AppointmentReminders {
         Intent(context, AppointmentReminderReceiver::class.java)
             .setAction(ACTION_REMIND)
             .setData(Uri.parse("etqen://appointment/$appointmentId"))
+
+    private fun actionPendingIntent(context: Context, id: String, action: String, source: Intent): PendingIntent {
+        val intent = reminderIntent(context, id).setAction(action).apply {
+            putExtras(source)
+        }
+        return PendingIntent.getBroadcast(
+            context, (id.hashCode() xor action.hashCode()) and 0x7fffffff, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
 
     internal fun show(context: Context, intent: Intent) {
         if (Build.VERSION.SDK_INT >= 33 &&
@@ -137,6 +152,41 @@ object AppointmentReminders {
 
 class AppointmentReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
-        if (intent != null) AppointmentReminders.show(context, intent)
+        intent ?: return
+        val id = intent.getStringExtra("appointment_id") ?: return
+        when (intent.action) {
+            "com.ethiopicos.etqen.ACTION_APPOINTMENT_COMPLETE" -> {
+                val pending = goAsync()
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                    try {
+                        AppointmentRepository(context).setCompleted(id, true)
+                        AppointmentReminders.cancel(context, id)
+                    } finally {
+                        pending.finish()
+                    }
+                }
+            }
+            "com.ethiopicos.etqen.ACTION_APPOINTMENT_SNOOZE" -> {
+                val snoozed = Intent(context, AppointmentReminderReceiver::class.java).apply {
+                    action = "com.ethiopicos.etqen.ACTION_APPOINTMENT_REMINDER"
+                    data = Uri.parse("etqen://appointment/$id/snooze")
+                    putExtras(intent)
+                }
+                val pendingIntent = PendingIntent.getBroadcast(
+                    context, (id.hashCode() xor 0x51A0).and(0x7fffffff), snoozed,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+                alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 10 * 60 * 1000L, pendingIntent)
+                (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(id.hashCode() and 0x7fffffff)
+            }
+            else -> {
+                AppointmentReminders.show(context, intent)
+                val pending = goAsync()
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                    try { AppointmentReminders.scheduleAll(context) } finally { pending.finish() }
+                }
+            }
+        }
     }
 }
