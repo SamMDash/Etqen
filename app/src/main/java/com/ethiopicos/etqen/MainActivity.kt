@@ -112,28 +112,12 @@ internal fun GlassPanel(
     dark: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val hazeState = LocalGlassHazeState.current
-    val hazeStyle = LocalGlassHazeStyle.current
-    val top = if (dark) EtqenPalette.glassDarkTop else EtqenPalette.glassLightTop
-    val bottom = if (dark) EtqenPalette.glassDarkBottom else EtqenPalette.glassLightBottom
-    val edge = if (dark) Color.White.copy(alpha = .25f) else Color.White.copy(alpha = .82f)
-    val glassModifier = modifier
-        .shadow(if (dark) 14.dp else 10.dp, shape, clip = false)
-        .clip(shape)
-        .then(
-            if (hazeState != null && hazeStyle != null) {
-                Modifier.hazeEffect(state = hazeState, style = hazeStyle)
-            } else {
-                Modifier
-            }
-        )
-    Column(
-        glassModifier
-            .background(Brush.linearGradient(listOf(top, bottom)))
-            .border(
-                BorderStroke(1.dp, Brush.linearGradient(listOf(edge, edge.copy(alpha = if (dark) .12f else .36f)))),
-                shape
-            ),
+    LiquidGlassSurface(
+        modifier = modifier,
+        shape = shape,
+        dark = dark,
+        hazeState = LocalGlassHazeState.current,
+        hazeStyle = LocalGlassHazeStyle.current,
         content = content
     )
 }
@@ -330,6 +314,7 @@ class MainActivity : ComponentActivity() {
     )
     val hazeState = remember { HazeState() }
     val glassHazeState = remember { HazeState() }
+    val glassMotion = remember { LiquidGlassMotion() }
     MaterialTheme(colorScheme=scheme) {
       val hazeStyle = HazeMaterials.ultraThin(containerColor = scheme.surface)
       val glassHazeStyle = HazeMaterials.ultraThin(containerColor = scheme.surface)
@@ -344,10 +329,14 @@ class MainActivity : ComponentActivity() {
             }
         }
       }
-      CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(fontFamily=if(lang==Lang.AM) FontFamily.Serif else FontFamily.SansSerif)) {
+      CompositionLocalProvider(
+        LocalTextStyle provides LocalTextStyle.current.copy(fontFamily=if(lang==Lang.AM) FontFamily.Serif else FontFamily.SansSerif),
+        LocalLiquidGlassMotion provides glassMotion
+      ) {
         Scaffold(
             containerColor = scheme.background,
             topBar={ TopAppBar(
+                modifier = Modifier.hazeEffect(state = hazeState, style = hazeStyle).liquidGlassChrome(dark),
                 // Keep the app header visually continuous with the screen background.
                 // The header should not add its own blurred or tinted surface.
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -389,7 +378,7 @@ class MainActivity : ComponentActivity() {
                     LocalGlassHazeState provides glassHazeState,
                     LocalGlassHazeStyle provides glassHazeStyle
                 ) {
-                    val pageModifier = Modifier.fillMaxSize().hazeSource(state = hazeState)
+                    val pageModifier = Modifier.fillMaxSize().hazeSource(state = hazeState).liquidGlassScrollTracking(glassMotion)
                     when(page) {
                         Page.TODAY -> Today(lang,pageModifier,dateRefreshToken)
                         Page.CALENDAR -> CalendarPage(lang,pageModifier,dateRefreshToken,temporaryDateMarks,{temporaryDateMarks=it})
@@ -441,6 +430,7 @@ private fun LiquidGlassDock(
                 .clip(shape)
                 .hazeEffect(state = hazeState, style = hazeStyle)
                 .background(Brush.verticalGradient(listOf(dockTop, dockBottom)))
+                .liquidGlassChrome(dark)
                 .border(
                     BorderStroke(1.dp, Brush.verticalGradient(listOf(edge, edge.copy(alpha = if (dark) .10f else .48f)))),
                     shape
