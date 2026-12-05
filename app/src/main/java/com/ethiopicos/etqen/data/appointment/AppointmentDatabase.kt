@@ -58,6 +58,12 @@ interface AppointmentDao {
 
     @Query("SELECT COUNT(*) FROM appointments")
     suspend fun count(): Int
+
+    @Query("SELECT * FROM appointments ORDER BY targetMillis ASC, id ASC")
+    suspend fun getAllForBackup(): List<AppointmentEntity>
+
+    @Query("DELETE FROM appointments")
+    suspend fun deleteAll()
 }
 
 @Database(entities = [AppointmentEntity::class], version = 3, exportSchema = false)
