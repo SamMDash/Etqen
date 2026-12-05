@@ -67,9 +67,11 @@ object AppointmentReminders {
             appointmentId.hashCode() and 0x7fffffff,
             reminderIntent(context, appointmentId),
             PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
-        ) ?: return
-        (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pending)
-        pending.cancel()
+        )
+        if (pending != null) {
+            (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pending)
+            pending.cancel()
+        }
         (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
             .cancel(appointmentId.hashCode() and 0x7fffffff)
     }
@@ -89,10 +91,21 @@ object AppointmentReminders {
         val date = Calendar.getInstance(TimeZone.getTimeZone("Africa/Addis_Ababa")).apply {
             timeInMillis = target
         }
-        val dayText = "%04d-%02d-%02d".format(
+        val lang = if (context.getSharedPreferences("etqen", Context.MODE_PRIVATE).getString("lang", "AM") == "EN") {
+            com.ethiopicos.etqen.core.localization.Lang.EN
+        } else {
+            com.ethiopicos.etqen.core.localization.Lang.AM
+        }
+        val dayText = EtCalendar.format(EtCalendar.from(java.util.Date(target)), lang)
+        val gregorian = "%04d-%02d-%02d".format(
             java.util.Locale.ROOT,
             date.get(Calendar.YEAR), date.get(Calendar.MONTH) + 1, date.get(Calendar.DAY_OF_MONTH)
         )
+        val contentText = if (lang == com.ethiopicos.etqen.core.localization.Lang.EN) {
+            "Upcoming appointment • $dayText ($gregorian)"
+        } else {
+            "ቀጠሮ • $dayText ($gregorian)"
+        }
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (manager.getNotificationChannel(CHANNEL_ID) == null) {
             manager.createNotificationChannel(
