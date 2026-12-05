@@ -47,7 +47,7 @@ class EtDateTest {
         assertEquals(EtDate(2015, 13, 1), EtDate(2015, 12, 30).plusDays(1))
         assertEquals(EtDate(2016, 1, 1), EtDate(2015, 13, 6).plusDays(1))
         assertEquals(EtDate(2015, 13, 6), EtDate(2016, 1, 1).plusDays(-1))
-        assertEquals(EtDate(2016, 1, 1), EtDate(2016, 13, 5).plusDays(1))
+        assertEquals(EtDate(2017, 1, 1), EtDate(2016, 13, 5).plusDays(1))
     }
 
     @Test
