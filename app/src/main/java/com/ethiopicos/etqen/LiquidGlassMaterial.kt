@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -100,6 +101,7 @@ internal fun LiquidGlassSurface(
     val motion = LocalLiquidGlassMotion.current
     val press = remember { Animatable(0f) }
     val drag = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
+    val touch = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
     val scroll = motion?.scrollPulse ?: 0f
 
     val glass = if (backdrop != null) {
@@ -126,6 +128,16 @@ internal fun LiquidGlassSurface(
                 )
             },
             onDrawFront = {
+                drawRoundRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = (0.08f + press.value * 0.22f).coerceIn(0f, 0.30f)),
+                            Color.Transparent
+                        ),
+                        center = touch.value,
+                        radius = size.minDimension * 0.9f
+                    )
+                )
                 drawRoundRect(
                     color = Color.White.copy(alpha = if (dark) 0.20f else 0.48f),
                     style = Stroke(width = 0.85f.dp.toPx())
@@ -156,6 +168,7 @@ internal fun LiquidGlassSurface(
                 if (backdrop != null) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
+                        touch.snapTo(down.position)
                         val pressJob = launch {
                             press.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 560f))
                         }
@@ -166,6 +179,7 @@ internal fun LiquidGlassSurface(
                             if (change != null) {
                                 val delta = change.position - previous
                                 previous = change.position
+                                touch.snapTo(change.position)
                                 val next = (drag.value + delta * 0.22f)
                                 drag.snapTo(
                                     Offset(
@@ -181,6 +195,9 @@ internal fun LiquidGlassSurface(
                         }
                         launch {
                             drag.animateTo(Offset.Zero, spring(dampingRatio = 0.48f, stiffness = 360f))
+                        }
+                        launch {
+                            touch.animateTo(Offset(size.width * 0.5f, size.height * 0.22f), spring(dampingRatio = 0.62f, stiffness = 220f))
                         }
                     }
                 }
@@ -204,6 +221,7 @@ internal fun Modifier.liquidGlassChrome(
     val scope = rememberCoroutineScope()
     val press = remember { Animatable(0f) }
     val drag = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
+    val touch = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
     val scroll = motion?.scrollPulse ?: 0f
 
     return drawBackdrop(
@@ -230,6 +248,16 @@ internal fun Modifier.liquidGlassChrome(
         },
         onDrawFront = {
             drawRoundRect(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = (0.08f + press.value * 0.20f).coerceIn(0f, 0.28f)),
+                        Color.Transparent
+                    ),
+                    center = touch.value,
+                    radius = size.minDimension * 0.95f
+                )
+            )
+            drawRoundRect(
                 color = Color.White.copy(alpha = if (dark) 0.20f else 0.46f),
                 style = Stroke(width = 0.9f.dp.toPx())
             )
@@ -245,6 +273,7 @@ internal fun Modifier.liquidGlassChrome(
     ).pointerInput(backdrop) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
+            touch.snapTo(down.position)
             val pressJob = launch {
                 press.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = 620f))
             }
@@ -255,6 +284,7 @@ internal fun Modifier.liquidGlassChrome(
                 if (change != null) {
                     val delta = change.position - previous
                     previous = change.position
+                    touch.snapTo(change.position)
                     val next = drag.value + delta * 0.18f
                     drag.snapTo(
                         Offset(
@@ -267,6 +297,7 @@ internal fun Modifier.liquidGlassChrome(
             pressJob.cancel()
             scope.launch { press.animateTo(0f, spring(dampingRatio = 0.5f, stiffness = 430f)) }
             scope.launch { drag.animateTo(Offset.Zero, spring(dampingRatio = 0.46f, stiffness = 380f)) }
+            scope.launch { touch.animateTo(Offset(size.width * 0.5f, size.height * 0.22f), spring(dampingRatio = 0.62f, stiffness = 220f)) }
         }
     }
 }
