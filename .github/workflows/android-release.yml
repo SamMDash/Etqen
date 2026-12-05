@@ -70,10 +70,6 @@ jobs:
           for apk in "${apks[@]}"; do
             variant="${apk##*/app-}"
             variant="${variant%-release.apk}"
-            # x86_64 is built only to exercise the emulator test path; release artifacts stay ARM-only.
-            if [[ "$variant" == "x86_64" ]]; then
-              continue
-            fi
             cp "$apk" "Etqen-${{ steps.release.outputs.version }}-${variant}.apk"
           done
           echo "Generated APK sizes:"
