@@ -462,6 +462,9 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
     val appointmentRepository = remember(context) { AppointmentRepository(context) }
     val appointments by appointmentRepository.observeAll().collectAsState(initial = emptyList())
     val appointmentScope = rememberCoroutineScope()
+    val appointmentNotificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* The alarm is already scheduled; permission enables its notification when it fires. */ }
     LaunchedEffect(appointmentRepository) {
         appointmentRepository.importLegacyIfNeeded()
         AppointmentReminders.scheduleAll(context)
@@ -916,6 +919,11 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                 appointmentScope.launch {
                     appointmentRepository.save(appointment)
                     AppointmentReminders.schedule(context, appointment)
+                    if (appointment.reminderMinutesBefore != null && Build.VERSION.SDK_INT >= 33 &&
+                        context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                    ) {
+                        appointmentNotificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                    }
                     showAppointmentPlanner=false
                     editingAppointment=null
                 }
