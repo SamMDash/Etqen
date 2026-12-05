@@ -118,6 +118,10 @@ class AppointmentRepository(context: Context) {
         dao.deleteById(id)
     }
 
+    suspend fun setCompleted(id: String, completed: Boolean) {
+        dao.setCompleted(id, completed)
+    }
+
     suspend fun importLegacyIfNeeded() {
         val preferences = appContext.getSharedPreferences("etqen", Context.MODE_PRIVATE)
         val marker = "planned_appointments_room_migrated"
