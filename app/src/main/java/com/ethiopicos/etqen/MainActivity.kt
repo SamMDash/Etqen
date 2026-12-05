@@ -5,6 +5,8 @@ import com.ethiopicos.etqen.core.calendar.EtDate
 import com.ethiopicos.etqen.core.localization.Lang
 import com.ethiopicos.etqen.core.preferences.AppPreferences
 import com.ethiopicos.etqen.data.appointment.AppointmentRepository
+import com.ethiopicos.etqen.data.backup.EtqenBackupManager
+import com.ethiopicos.etqen.data.backup.ParsedEtqenBackup
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -82,6 +84,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.ethiopicos.etqen.widget.WidgetAppearance
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
@@ -147,6 +151,75 @@ class MainActivity : ComponentActivity() {
     val prefs= remember { ctx.getSharedPreferences("etqen",0) }
     val settings by AppPreferences.flow(ctx).collectAsState(initial = emptyPreferences())
     val settingsScope = rememberCoroutineScope()
+    var pendingBackupExport by remember { mutableStateOf<String?>(null) }
+    var pendingBackupImport by remember { mutableStateOf<ParsedEtqenBackup?>(null) }
+    val exportBackupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val payload = pendingBackupExport
+        pendingBackupExport = null
+        if (uri != null && payload != null) {
+            settingsScope.launch {
+                try {
+                    withContext(Dispatchers.IO) {
+                        val output = ctx.contentResolver.openOutputStream(uri)
+                            ?: error("Could not open the selected destination.")
+                        output.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+                    }
+                    Toast.makeText(ctx, if (lang == Lang.AM) "ምትኬው ተቀምጧል" else "Backup saved successfully", Toast.LENGTH_LONG).show()
+                } catch (error: Exception) {
+                    Toast.makeText(ctx, error.message ?: "Could not save backup", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+    val importBackupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            settingsScope.launch {
+                try {
+                    val raw = withContext(Dispatchers.IO) {
+                        val input = ctx.contentResolver.openInputStream(uri)
+                            ?: error("Could not open the selected backup.")
+                        input.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    }
+                    pendingBackupImport = EtqenBackupManager.parseBackup(raw)
+                } catch (error: Exception) {
+                    Toast.makeText(ctx, error.message ?: "Could not read backup", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+    val exportBackup: () -> Unit = {
+        settingsScope.launch {
+            try {
+                pendingBackupExport = EtqenBackupManager.createBackup(ctx)
+                exportBackupLauncher.launch("Etqen-backup-${System.currentTimeMillis()}.json")
+            } catch (error: Exception) {
+                Toast.makeText(ctx, error.message ?: "Could not create backup", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+    val importBackup: () -> Unit = {
+        importBackupLauncher.launch(arrayOf("application/json", "text/json", "application/octet-stream"))
+    }
+    val restoreBackup: (Boolean) -> Unit = { replaceExisting ->
+        val backup = pendingBackupImport
+        pendingBackupImport = null
+        if (backup != null) {
+            settingsScope.launch {
+                try {
+                    EtqenBackupManager.restoreBackup(ctx, backup, replaceExisting)
+                    if (!backup.preferences.calendarNotificationEnabled) CalendarNotification.setEnabled(ctx, false)
+                    else if (notificationPermissionGranted) CalendarNotification.setEnabled(ctx, true)
+                    if (!backup.preferences.observanceRemindersEnabled) ObservanceReminders.setEnabled(ctx, false)
+                    else if (notificationPermissionGranted) ObservanceReminders.setEnabled(ctx, true)
+                    AppointmentReminders.scheduleAll(ctx)
+                    WidgetAppearance.refreshAll(ctx)
+                    Toast.makeText(ctx, if (lang == Lang.AM) "መረጃው ተመልሷል" else "Backup restored successfully", Toast.LENGTH_LONG).show()
+                } catch (error: Exception) {
+                    Toast.makeText(ctx, error.message ?: "Could not restore backup", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
     var notificationPermissionGranted by remember {
         mutableStateOf(
@@ -314,7 +387,7 @@ class MainActivity : ComponentActivity() {
                         Page.TODAY -> Today(lang,pageModifier,dateRefreshToken)
                         Page.CALENDAR -> CalendarPage(lang,pageModifier,dateRefreshToken,temporaryDateMarks,{temporaryDateMarks=it})
                         Page.CONVERT -> Converter(lang,pageModifier)
-                        Page.SETTINGS -> SettingsPage(lang,dark,{dark=it;settingsScope.launch { AppPreferences.setDark(ctx,it); WidgetAppearance.refreshAll(ctx) }},calendarNotificationEnabled,onCalendarNotificationChange,observanceRemindersEnabled,onObservanceRemindersChange,widgetOpacity,{ value -> widgetOpacity=value; settingsScope.launch { AppPreferences.setWidgetOpacity(ctx,value); WidgetAppearance.refreshAll(ctx) } },pageModifier)
+                        Page.SETTINGS -> SettingsPage(lang,dark,{dark=it;settingsScope.launch { AppPreferences.setDark(ctx,it); WidgetAppearance.refreshAll(ctx) }},calendarNotificationEnabled,onCalendarNotificationChange,observanceRemindersEnabled,onObservanceRemindersChange,widgetOpacity,{ value -> widgetOpacity=value; settingsScope.launch { AppPreferences.setWidgetOpacity(ctx,value); WidgetAppearance.refreshAll(ctx) } },exportBackup,importBackup,pendingBackupImport,restoreBackup,{ pendingBackupImport=null },pageModifier)
                     }
                 }
             }
@@ -1185,6 +1258,11 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
     onObservanceRemindersChange:(Boolean)->Unit,
     widgetOpacity:Int,
     onWidgetOpacityChange:(Int)->Unit,
+    onExportBackup:()->Unit,
+    onImportBackup:()->Unit,
+    pendingBackup:ParsedEtqenBackup?,
+    onRestoreBackup:(Boolean)->Unit,
+    onDismissBackup:()->Unit,
     modifier:Modifier=Modifier
 ) {
     val am=lang==Lang.AM
@@ -1248,6 +1326,42 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                     fontSize=11.sp,color=Muted
                 )
             }
+        }
+        Text(if(am)"ዳታ እና ምትኬ" else "DATA & BACKUP",color=Muted,fontSize=11.sp,fontWeight=FontWeight.Bold)
+        GlassPanel(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp),dark=MaterialTheme.colorScheme.background.red < .1f) {
+            Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                Text(if(am)"ቀጠሮዎችንና ቅንብሮችን ወደ ፋይል ያስቀምጡ ወይም ከምትኬ ይመልሱ።" else "Export your appointments and app preferences to a file, or restore them from a backup.",fontSize=12.sp,color=Muted)
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(onClick=onExportBackup,modifier=Modifier.weight(1f)) {
+                        Text(if(am)"ምትኬ አውጣ" else "Export backup")
+                    }
+                    Button(onClick=onImportBackup,modifier=Modifier.weight(1f)) {
+                        Text(if(am)"ምትኬ መልስ" else "Import backup")
+                    }
+                }
+                Text(if(am)"የምትኬ ፋይሉ በስልክዎ ላይ ይቀመጣል፤ ወደ ደመና በራስ-ሰር አይላክም።" else "Backups stay wherever you save the file. Etqen does not upload them automatically.",fontSize=11.sp,color=Muted)
+            }
+        }
+        pendingBackup?.let { backup ->
+            AlertDialog(
+                onDismissRequest=onDismissBackup,
+                title={ Text(if(am)"ምትኬን መመለስ" else "Restore backup") },
+                text={
+                    Text(
+                        if(am) "በምትኬው ውስጥ ${backup.appointments.size} ቀጠሮዎች አሉ። በመተካት መመለስ ያሉትን ቀጠሮዎች ይተካል፤ ማዋሃድ ግን ተመሳሳይ ID ያላቸውን ያሉትን ይጠብቃል።"
+                        else "This backup contains ${backup.appointments.size} appointments. Replace will overwrite the current appointment list. Merge will add backup appointments while keeping existing records with matching IDs."
+                    )
+                },
+                confirmButton={
+                    TextButton(onClick={onRestoreBackup(true)}) { Text(if(am)"ተተክቶ መልስ" else "Replace") }
+                },
+                dismissButton={
+                    Row {
+                        TextButton(onClick={onRestoreBackup(false)}) { Text(if(am)"አዋህድ" else "Merge") }
+                        TextButton(onClick=onDismissBackup) { Text(if(am)"ሰርዝ" else "Cancel") }
+                    }
+                }
+            )
         }
         Text(if(am)"ስለ Etqen" else "ABOUT ETQEN",color=Muted,fontSize=11.sp,fontWeight=FontWeight.Bold)
         GlassPanel(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp),dark=MaterialTheme.colorScheme.background.red < .1f) {
