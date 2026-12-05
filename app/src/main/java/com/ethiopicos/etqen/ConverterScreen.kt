@@ -146,9 +146,9 @@ import java.util.Locale
                             ethiopianError = if (am) "ትክክለኛ የኢትዮጵያ ቀን ያስገቡ" else "Enter a valid Ethiopian date"
                         }
                     },
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    modifier = Modifier.fillMaxWidth().height(52.dp).liquidGlassControl(isDark, RoundedCornerShape(16.dp)),
                     shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f), contentColor = MaterialTheme.colorScheme.onSurface)
                 ) {
                     Text(if (am) "ወደ ጎርጎርዮሳዊ ቀይር" else "Convert to Gregorian", fontWeight = FontWeight.SemiBold)
                 }
@@ -168,7 +168,7 @@ import java.util.Locale
                 OutlinedTextField(
                     value = gregorianInput,
                     onValueChange = { gregorianInput = it; gregorianError = ""; ethiopianResult = "" },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().liquidGlassControl(isDark, RoundedCornerShape(16.dp), 0.06f),
                     label = { Text("YYYY-MM-DD") },
                     placeholder = { Text(initialGregorianDate) },
                     singleLine = true,
@@ -203,5 +203,5 @@ import java.util.Locale
         Text(if (am) "ሁሉም ስሌቶች በአፍሪካ/አዲስ_አበባ የሰዓት ክልል ይከናወናሉ።" else "Calendar calculations use the Africa/Addis_Ababa time zone.", color = Muted, fontSize = 11.sp)
     }
 }
-@Composable internal fun NumField(label:String,value:String,onChange:(String)->Unit,modifier:Modifier){OutlinedTextField(value,{onChange(it.filter(Char::isDigit).take(4))},modifier,label={Text(label)},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))}
+@Composable internal fun NumField(label:String,value:String,onChange:(String)->Unit,modifier:Modifier){OutlinedTextField(value,{onChange(it.filter(Char::isDigit).take(4))},modifier.liquidGlassControl(MaterialTheme.colorScheme.background.red < .1f, RoundedCornerShape(14.dp), 0.055f),label={Text(label)},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))}
 @Composable internal fun ResultBox(label:String,value:String){GlassPanel(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(20.dp),dark=MaterialTheme.colorScheme.background.red < .1f){Column(Modifier.padding(18.dp)){Text(label,color=MaterialTheme.colorScheme.secondary,fontSize=12.sp);Text(value,color=MaterialTheme.colorScheme.onSurface,fontWeight=FontWeight.Bold,fontSize=20.sp)}}}
