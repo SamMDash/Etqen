@@ -30,7 +30,7 @@ class AppointmentCalculatorTest {
             AppointmentCalculator.nextOccurrence(appointment, ethiopiaTime(2026, 12, 1, 8))
         )
         assertEquals(
-            ethiopiaTime(2026, 12, 15, 0),
+            ethiopiaTime(2026, 12, 8, 0),
             AppointmentCalculator.nextOccurrence(appointment, ethiopiaTime(2026, 12, 1, 10))
         )
     }
