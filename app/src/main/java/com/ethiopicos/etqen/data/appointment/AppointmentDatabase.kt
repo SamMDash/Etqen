@@ -108,9 +108,11 @@ class AppointmentRepository(context: Context) {
     private fun parseLegacy(raw: String): List<PlannedAppointment> {
         try {
             val array = JSONArray(raw)
-            return (0 until array.length()).mapNotNull { index ->
-                val item = array.optJSONObject(index) ?: return@mapNotNull null
-                val id = item.optString("id").takeIf(String::isNotBlank) ?: return@mapNotNull null
+            return (0 until array.length()).map { index ->
+                val item = array.optJSONObject(index)
+                    ?: throw IllegalStateException("Legacy appointment at index $index is not an object")
+                val id = item.optString("id").takeIf(String::isNotBlank)
+                    ?: throw IllegalStateException("Legacy appointment at index $index has no ID")
                 val title = item.optString("title").take(120).ifBlank { "Appointment" }
                 val referenceMillis = item.optLong("referenceMillis", Long.MIN_VALUE)
                 val weeks = item.optInt("weeks", -1)
@@ -118,15 +120,16 @@ class AppointmentRepository(context: Context) {
                 val targetMillis = item.optLong("targetMillis", Long.MIN_VALUE)
                 if (referenceMillis == Long.MIN_VALUE || targetMillis == Long.MIN_VALUE ||
                     weeks !in 0..104 || (weekday != null && weekday !in 1..7)
-                ) return@mapNotNull null
+                ) {
+                    throw IllegalStateException("Legacy appointment $id contains invalid date or recurrence data")
+                }
                 PlannedAppointment(id, title, referenceMillis, weeks, weekday, targetMillis)
             }
         } catch (error: JSONException) {
             // Leave the migration marker unset so malformed legacy data is not silently discarded.
             throw IllegalStateException("Could not safely migrate existing appointments", error)
         }
-    }
-}
+    }}
 
 private fun PlannedAppointment.toEntity() = AppointmentEntity(
     id = id,
