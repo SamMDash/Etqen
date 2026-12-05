@@ -193,6 +193,7 @@ class MainActivity : ComponentActivity() {
     var page by rememberSaveable { mutableStateOf(Page.TODAY) }
     var temporaryDateMarks by remember { mutableStateOf<Set<EtDate>>(emptySet()) }
     var dark by rememberSaveable { mutableStateOf(prefs.getBoolean("dark",false)) }
+    LaunchedEffect(ctx) { AppPreferences.migrateLegacy(ctx) }
     LaunchedEffect(settings) {
         settings[stringPreferencesKey("lang")]?.let { lang = if (it == "EN") Lang.EN else Lang.AM }
         settings[booleanPreferencesKey("dark")]?.let { dark = it }
