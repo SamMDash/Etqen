@@ -8,7 +8,7 @@ Etqen is an offline-first Android application for viewing and converting Ethiopi
 - Finger-following horizontal month paging; tap a date for Ethiopian/Gregorian details and observances
 - Fixed Ethiopian public and Orthodox feasts, plus movable Orthodox feasts/fasts calculated from Bahire Hasab
 - Selected Orthodox feast and fasting observances; weekly Wednesday/Friday fasts are deliberately not shown in the month agenda
-- Four purpose-built home-screen widgets: dual-date at-a-glance, full month overview, next-observance countdown, and a large today-date tile
+- Five home-screen widget providers: dual-date at-a-glance, compact date, full month overview, next-observance countdown, and a large today-date tile
 - Resizable widget metadata and a custom Ethiopian-inspired launcher icon
 - Bidirectional Gregorian/Ethiopian date conversion
 - Persistent appointments stored in Room, with live calendar updates and safe one-time import from the previous JSON store
@@ -39,7 +39,11 @@ Room is the source of truth for planned appointments. The first launch after upg
 
 Preferences DataStore is used for language, dark appearance, widget opacity, and notification preferences. Existing SharedPreferences keys are intentionally preserved and mirrored because current widget providers and broadcast receivers still read them. This avoids disabling scheduled notifications or changing widget appearance during the storage migration.
 
-The Room database currently uses schema version 1. Future schema changes must include explicit Room migrations; destructive migration is not enabled.
+The Room database currently uses schema version 3. Appointment reminder, recurrence, completion, time, and duration fields are migrated explicitly; destructive migration is not enabled.
+
+## Notification permission and lifecycle
+
+On Android 13 and later, Etqen requests the notification permission when a notification feature is enabled. If permission is denied, the requested feature is turned off and its preference is persisted. When the user later grants permission in Android Settings and returns to Etqen, the app reconciles the visible settings and restores the previously enabled daily-date, observance, and appointment reminder schedules. Notification scheduling remains local and does not require network access.
 
 ## System integration boundary
 A normal third-party Android app cannot change date formatting inside arbitrary apps, Android SystemUI, the lock screen, or Samsung One UI. Etqen provides its own dual-date UI and conversion functionality. Deeper system-wide replacement requires privileged framework/OEM integration and is a separately scoped project.
