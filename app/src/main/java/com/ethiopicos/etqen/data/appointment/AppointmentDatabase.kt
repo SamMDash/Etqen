@@ -32,7 +32,7 @@ data class AppointmentEntity(
     val weeks: Int,
     val weekday: Int?,
     val targetMillis: Long,
-    val reminderMinutesBefore: Int?
+    val reminderMinutesBefore: Int? = null
 )
 
 @Dao
