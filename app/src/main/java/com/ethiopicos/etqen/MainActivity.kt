@@ -508,6 +508,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                                 Text(appointment.title, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1)
                                 val timeLabel = appointment.timeMinutes?.let { "%02d:%02d".format(it / 60, it % 60) } ?: if (am) "ቀኑን ሙሉ" else "All day"
                                 Text(EtCalendar.format(occurrenceDate, lang) + " • " + timeLabel, fontSize = 11.sp, color = Muted)
+                                if (occurrenceMillis < System.currentTimeMillis()) Text(if (am) "ከጊዜው ያለፈ" else "Overdue", fontSize = 10.sp, color = MaterialTheme.colorScheme.error)
                                 if (appointment.recurrenceIntervalWeeks > 0) Text(if (am) "ተደጋጋሚ" else "Repeats every ${appointment.recurrenceIntervalWeeks} week(s)", fontSize = 10.sp, color = MaterialTheme.colorScheme.primary)
                             }
                             TextButton(onClick = {
@@ -848,6 +849,28 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                     appointment.weekday?.let { weekday ->
                         Text(if(am) "የሳምንቱ ቀን: ${EtCalendar.daysAm[weekday-1]}" else "Weekday: ${EtCalendar.daysEn[weekday-1]}",fontSize=12.sp,color=Muted)
                     }
+                    TextButton(onClick = {
+                        val zone = java.util.TimeZone.getTimeZone("Africa/Addis_Ababa")
+                        val start = Calendar.getInstance(zone).apply {
+                            time = EtCalendar.to(appointment.targetDate)
+                            val minutes = appointment.timeMinutes
+                            set(Calendar.HOUR_OF_DAY, if (minutes == null) 0 else minutes / 60)
+                            set(Calendar.MINUTE, if (minutes == null) 0 else minutes % 60)
+                            set(Calendar.SECOND, 0)
+                            set(Calendar.MILLISECOND, 0)
+                        }
+                        val end = (start.clone() as Calendar).apply {
+                            if (appointment.timeMinutes == null) add(Calendar.DAY_OF_MONTH, 1)
+                            else add(Calendar.MINUTE, appointment.durationMinutes)
+                        }
+                        val insert = Intent(Intent.ACTION_INSERT).setData(CalendarContract.Events.CONTENT_URI)
+                            .putExtra(CalendarContract.Events.TITLE, appointment.title)
+                            .putExtra(CalendarContract.Events.DTSTART, start.timeInMillis)
+                            .putExtra(CalendarContract.Events.DTEND, end.timeInMillis)
+                            .putExtra(CalendarContract.Events.ALL_DAY, appointment.timeMinutes == null)
+                            .putExtra(CalendarContract.Events.EVENT_TIMEZONE, "Africa/Addis_Ababa")
+                        context.startActivity(insert)
+                    }) { Text(if (am) "ወደ ስልኩ ቀን መቁጠሪያ ጨምር" else "Add to device calendar") }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = {
                             appointmentScope.launch {
