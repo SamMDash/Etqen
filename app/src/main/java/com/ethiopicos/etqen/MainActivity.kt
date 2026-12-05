@@ -759,20 +759,113 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
 }
 
 @Composable private fun Converter(lang:Lang,modifier:Modifier=Modifier) {
-    val am=lang==Lang.AM;var y by rememberSaveable{mutableStateOf("2019")};var m by rememberSaveable{mutableStateOf("1")};var d by rememberSaveable{mutableStateOf("1")}
-    var greg by rememberSaveable{mutableStateOf("2026-09-11")};var result by remember{mutableStateOf("")};var error by remember{mutableStateOf("")}
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
-        Text(if(am)"የቀን መቀየሪያ" else "Date converter",fontSize=25.sp,fontWeight=FontWeight.Bold)
-        Text(if(am)"ኢትዮጵያ → ጎርጎርዮሳዊ" else "Ethiopian → Gregorian",color=Forest,fontWeight=FontWeight.SemiBold)
-        Row(horizontalArrangement=Arrangement.spacedBy(7.dp)){NumField(if(am)"ዓመት" else "Year",y,{y=it},Modifier.weight(1.2f));NumField(if(am)"ወር" else "Month",m,{m=it},Modifier.weight(1f));NumField(if(am)"ቀን" else "Day",d,{d=it},Modifier.weight(.8f))}
-        Button(onClick={try{val date=EtDate(y.toInt(),m.toInt(),d.toInt());result=SimpleDateFormat("EEEE, d MMMM yyyy",Locale.getDefault()).format(EtCalendar.to(date));error=""}catch(e:Exception){result="";error=if(am)"ትክክለኛ ቀን ያስገቡ" else "Enter a valid Ethiopian date"}},modifier=Modifier.fillMaxWidth()){Text(if(am)"ወደ ጎርጎርዮሳዊ ቀይር" else "Convert to Gregorian")}
-        if(result.isNotEmpty()) ResultBox(if(am)"የጎርጎርዮሳዊ ቀን" else "Gregorian date",result)
-        if(error.isNotEmpty()) Text(error,color=MaterialTheme.colorScheme.error)
-        HorizontalDivider(Modifier.padding(vertical=8.dp))
-        Text(if(am)"ጎርጎርዮሳዊ → ኢትዮጵያ" else "Gregorian → Ethiopian",color=Forest,fontWeight=FontWeight.SemiBold)
-        OutlinedTextField(greg,{greg=it},modifier=Modifier.fillMaxWidth(),label={Text("YYYY-MM-DD")},singleLine=true)
-        Button(onClick={try{val parsed=SimpleDateFormat("yyyy-MM-dd",Locale.US).apply{isLenient=false}.parse(greg)?:throw IllegalArgumentException("date");result=EtCalendar.format(EtCalendar.from(parsed),lang);error=""}catch(e:Exception){result="";error=if(am)"ቀኑን YYYY-MM-DD ቅርጽ ያስገቡ" else "Enter a valid YYYY-MM-DD date"}},modifier=Modifier.fillMaxWidth()){Text(if(am)"ወደ ኢትዮጵያ ቀይር" else "Convert to Ethiopian")}
-        if(result.isNotEmpty()) ResultBox(if(am)"የኢትዮጵያ ቀን" else "Ethiopian date",result)
+    val am = lang == Lang.AM
+    val initialEthiopianDate = remember { EtCalendar.today() }
+    val initialGregorianDate = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
+    var year by rememberSaveable { mutableStateOf(initialEthiopianDate.year.toString()) }
+    var month by rememberSaveable { mutableStateOf(initialEthiopianDate.month.toString()) }
+    var day by rememberSaveable { mutableStateOf(initialEthiopianDate.day.toString()) }
+    var gregorianInput by rememberSaveable { mutableStateOf(initialGregorianDate) }
+    var gregorianResult by rememberSaveable { mutableStateOf("") }
+    var ethiopianResult by rememberSaveable { mutableStateOf("") }
+    var ethiopianError by rememberSaveable { mutableStateOf("") }
+    var gregorianError by rememberSaveable { mutableStateOf("") }
+    val isDark = MaterialTheme.colorScheme.background.red < .1f
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = MaterialTheme.colorScheme.primary,
+        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = .55f),
+        focusedLabelColor = MaterialTheme.colorScheme.primary
+    )
+    Column(
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(if (am) "የቀን መቀየሪያ" else "Date converter", fontSize = 27.sp, fontWeight = FontWeight.Bold)
+            Text(
+                if (am) "በሁለቱ የቀን አቆጣጠሮች መካከል ቀን ይቀይሩ" else "Convert dates between the Ethiopian and Gregorian calendars",
+                color = Muted,
+                fontSize = 13.sp
+            )
+        }
+
+        GlassPanel(Modifier.fillMaxWidth(), RoundedCornerShape(26.dp), dark = isDark) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(if (am) "ኢትዮጵያዊ → ጎርጎርዮሳዊ" else "ETHIOPIAN TO GREGORIAN", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
+                    Text(if (am) "የኢትዮጵያን ቀን ያስገቡ" else "Enter an Ethiopian date", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NumField(if (am) "ዓመት" else "Year", year, { year = it; ethiopianError = ""; gregorianResult = "" }, Modifier.weight(1.2f))
+                    NumField(if (am) "ወር" else "Month", month, { month = it; ethiopianError = ""; gregorianResult = "" }, Modifier.weight(1f))
+                    NumField(if (am) "ቀን" else "Day", day, { day = it; ethiopianError = ""; gregorianResult = "" }, Modifier.weight(.8f))
+                }
+                Button(
+                    onClick = {
+                        try {
+                            val date = EtDate(year.toInt(), month.toInt(), day.toInt())
+                            gregorianResult = SimpleDateFormat("EEEE, d MMMM yyyy", Locale.getDefault()).format(EtCalendar.to(date))
+                            ethiopianError = ""
+                        } catch (_: Exception) {
+                            gregorianResult = ""
+                            ethiopianError = if (am) "ትክክለኛ የኢትዮጵያ ቀን ያስገቡ" else "Enter a valid Ethiopian date"
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                ) {
+                    Text(if (am) "ወደ ጎርጎርዮሳዊ ቀይር" else "Convert to Gregorian", fontWeight = FontWeight.SemiBold)
+                }
+                if (ethiopianError.isNotEmpty()) Text(ethiopianError, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                if (gregorianResult.isNotEmpty()) {
+                    ResultBox(if (am) "የጎርጎርዮሳዊ ውጤት" else "GREGORIAN DATE", gregorianResult)
+                }
+            }
+        }
+
+        GlassPanel(Modifier.fillMaxWidth(), RoundedCornerShape(26.dp), dark = isDark) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(if (am) "ጎርጎርዮሳዊ → ኢትዮጵያዊ" else "GREGORIAN TO ETHIOPIAN", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
+                    Text(if (am) "የጎርጎርዮሳዊን ቀን ያስገቡ" else "Enter a Gregorian date", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                }
+                OutlinedTextField(
+                    value = gregorianInput,
+                    onValueChange = { gregorianInput = it; gregorianError = ""; ethiopianResult = "" },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("YYYY-MM-DD") },
+                    placeholder = { Text(initialGregorianDate) },
+                    singleLine = true,
+                    colors = fieldColors
+                )
+                Button(
+                    onClick = {
+                        try {
+                            val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }
+                            val position = java.text.ParsePosition(0)
+                            val parsed = parser.parse(gregorianInput, position)
+                            if (parsed == null || position.index != gregorianInput.length) throw IllegalArgumentException("Invalid date")
+                            ethiopianResult = EtCalendar.format(EtCalendar.from(parsed), lang)
+                            gregorianError = ""
+                        } catch (_: Exception) {
+                            ethiopianResult = ""
+                            gregorianError = if (am) "ቀኑን በYYYY-MM-DD ቅርጽ ያስገቡ" else "Enter a valid date in YYYY-MM-DD format"
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                ) {
+                    Text(if (am) "ወደ ኢትዮጵያ ቀይር" else "Convert to Ethiopian", fontWeight = FontWeight.SemiBold)
+                }
+                if (gregorianError.isNotEmpty()) Text(gregorianError, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                if (ethiopianResult.isNotEmpty()) {
+                    ResultBox(if (am) "የኢትዮጵያ ውጤት" else "ETHIOPIAN DATE", ethiopianResult)
+                }
+            }
+        }
+        Text(if (am) "ሁሉም ስሌቶች በአፍሪካ/አዲስ_አበባ የሰዓት ክልል ይከናወናሉ።" else "Calendar calculations use the Africa/Addis_Ababa time zone.", color = Muted, fontSize = 11.sp)
     }
 }
 @Composable private fun NumField(label:String,value:String,onChange:(String)->Unit,modifier:Modifier){OutlinedTextField(value,{onChange(it.filter(Char::isDigit).take(4))},modifier,label={Text(label)},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))}
