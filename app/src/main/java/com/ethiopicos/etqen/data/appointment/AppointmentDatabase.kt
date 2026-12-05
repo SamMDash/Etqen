@@ -129,7 +129,8 @@ class AppointmentRepository(context: Context) {
             // Leave the migration marker unset so malformed legacy data is not silently discarded.
             throw IllegalStateException("Could not safely migrate existing appointments", error)
         }
-    }}
+    }
+}
 
 private fun PlannedAppointment.toEntity() = AppointmentEntity(
     id = id,
