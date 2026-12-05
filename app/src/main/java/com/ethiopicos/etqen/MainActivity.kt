@@ -99,8 +99,6 @@ internal val Forest = EtqenPalette.primary
 internal val Mint = EtqenPalette.lightSurfaceVariant
 internal val Muted = EtqenPalette.muted
 
-private val LocalGlassBackdrop = staticCompositionLocalOf<Backdrop?> { null }
-
 @Composable
 internal fun GlassPanel(
     modifier: Modifier = Modifier,
