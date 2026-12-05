@@ -1,10 +1,6 @@
 package com.ethiopicos.etqen
 
-import android.graphics.Paint as AndroidPaint
-import android.graphics.RuntimeShader
-import android.os.Build
-
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -14,12 +10,10 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -34,39 +28,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.unit.IntSize
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.hazeEffect
+import androidx.compose.ui.geometry.Size
+import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
+import com.kyant.backdrop.highlight.Highlight
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-private const val LIQUID_GLASS_AGSL = """
-    uniform float2 resolution;
-    uniform float2 touch;
-    uniform float intensity;
-    uniform float phase;
-
-    half4 main(float2 coord) {
-        float2 uv = coord / resolution;
-        float2 delta = (coord - touch) / max(resolution.x, resolution.y);
-        float distanceFromTouch = length(delta);
-        float ripple = abs(sin(distanceFromTouch * 126.0 - phase)) * exp(-distanceFromTouch * 15.0);
-        float edge = pow(clamp(1.0 - abs(uv.y - 0.5) * 2.0, 0.0, 1.0), 3.0);
-        float glint = clamp((ripple * 0.105 + edge * 0.018) * intensity, 0.0, 0.14);
-        return half4(0.84, 0.93, 1.0, glint);
-    }
-"""
-
 /**
- * Shared motion signals for the app-wide glass material. Scroll is observed
- * without consuming gestures; touch tracking also runs in the Initial pass so
- * child buttons, fields and scrolling retain their normal input behavior.
+ * Shared input signal for the app-wide glass surfaces. Scroll is observed
+ * through nested scrolling; touch/drag is observed without consuming gestures.
  */
 internal class LiquidGlassMotion {
     var scrollPulse by mutableFloatStateOf(0f)
@@ -74,7 +51,8 @@ internal class LiquidGlassMotion {
     internal var scrollPulseReset: Job? = null
 }
 
-internal val LocalLiquidGlassMotion = androidx.compose.runtime.staticCompositionLocalOf<LiquidGlassMotion?> { null }
+internal val LocalLiquidGlassMotion =
+    androidx.compose.runtime.staticCompositionLocalOf<LiquidGlassMotion?> { null }
 
 @Composable
 internal fun Modifier.liquidGlassScrollTracking(motion: LiquidGlassMotion): Modifier {
@@ -88,10 +66,10 @@ internal fun Modifier.liquidGlassScrollTracking(motion: LiquidGlassMotion): Modi
             ): Offset {
                 val movement = abs(consumed.y) + abs(consumed.x)
                 if (movement > .5f) {
-                    motion.scrollPulse = (motion.scrollPulse + movement / 110f).coerceIn(.35f, 1f)
+                    motion.scrollPulse = (motion.scrollPulse + movement / 120f).coerceIn(.18f, 1f)
                     motion.scrollPulseReset?.cancel()
                     motion.scrollPulseReset = scope.launch {
-                        delay(125)
+                        delay(150)
                         motion.scrollPulse = 0f
                     }
                 }
@@ -107,124 +85,94 @@ internal fun LiquidGlassSurface(
     modifier: Modifier = Modifier,
     shape: RoundedCornerShape = RoundedCornerShape(26.dp),
     dark: Boolean,
-    hazeState: HazeState?,
-    hazeStyle: HazeStyle?,
+    backdrop: Backdrop?,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val motion = LocalLiquidGlassMotion.current
-    var touchX by remember { mutableFloatStateOf(.28f) }
-    var touchY by remember { mutableFloatStateOf(.16f) }
-    var panelPressed by remember { mutableStateOf(false) }
-    val pressedScale by animateFloatAsState(
-        targetValue = if (panelPressed) .992f else 1f,
-        animationSpec = spring(dampingRatio = .58f, stiffness = 620f),
-        label = "liquid-glass-press"
-    )
-    val base = if (dark) Color(0xFF242A36) else Color(0xFFFDFEFF)
-    val lower = if (dark) Color(0xFF10141D) else Color(0xFFDDE5F0)
-    val edge = if (dark) Color.White else Color(0xFF7890B0)
-    val opticalShader = remember { if (Build.VERSION.SDK_INT >= 33) runCatching { RuntimeShader(LIQUID_GLASS_AGSL) }.getOrNull() else null }
-    val opticalPaint = remember(opticalShader) { AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG) }
-    val blur = if (hazeState != null && hazeStyle != null) {
-        Modifier.hazeEffect(state = hazeState, style = hazeStyle)
-    } else Modifier
+    val scope = rememberCoroutineScope()
+    val press = remember { Animatable(0f) }
+    val drag = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
+    val scroll = motion?.scrollPulse ?: 0f
+
+    val glass = if (backdrop != null) {
+        Modifier.drawBackdrop(
+            backdrop = backdrop,
+            shape = { shape },
+            effects = {
+                vibrancy()
+                blur(if (dark) 1.6f.dp.toPx() else 1.25f.dp.toPx())
+                lens(
+                    refractionHeight = (13f + press.value * 8f + scroll * 3f).dp.toPx(),
+                    refractionAmount = (22f + press.value * 16f + scroll * 5f).dp.toPx(),
+                    depthEffect = true,
+                    chromaticAberration = true
+                )
+            },
+            highlight = {
+                Highlight.Default.copy(alpha = (0.62f + press.value * 0.34f + scroll * 0.12f).coerceIn(0f, 1f))
+            },
+            onDrawSurface = {
+                drawRect(
+                    if (dark) Color(0xFF202735).copy(alpha = 0.19f)
+                    else Color(0xFFFDFEFF).copy(alpha = 0.16f)
+                )
+            },
+            onDrawFront = {
+                drawRoundRect(
+                    color = Color.White.copy(alpha = if (dark) 0.20f else 0.48f),
+                    style = Stroke(width = 0.85f.dp.toPx())
+                )
+            },
+            layerBlock = {
+                val offset = drag.value
+                val deformation = press.value
+                translationX = offset.x * 0.035f
+                translationY = offset.y * 0.035f
+                scaleX = 1f + deformation * 0.012f + (abs(offset.x) / size.width.coerceAtLeast(1f)) * 0.008f
+                scaleY = 1f + deformation * 0.012f + (abs(offset.y) / size.height.coerceAtLeast(1f)) * 0.008f
+            }
+        )
+    } else {
+        Modifier.background(
+            if (dark) Color(0xFF252B38).copy(alpha = 0.28f)
+            else Color.White.copy(alpha = 0.22f),
+            shape
+        )
+    }
 
     Column(
-        modifier
-            .shadow(if (dark) 18.dp else 13.dp, shape, clip = false)
+        modifier = modifier
+            .then(glass)
             .clip(shape)
-            .then(blur)
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(
-                        base.copy(alpha = if (dark) .34f else .30f),
-                        lower.copy(alpha = if (dark) .25f else .22f)
-                    ),
-                    start = Offset.Zero,
-                    end = Offset(900f, 1200f)
-                )
-            )
-            .drawWithCache {
-                val radius = CornerRadius(28.dp.toPx(), 28.dp.toPx())
-                val point = Offset(
-                    touchX * size.width,
-                    touchY * size.height
-                )
-                val pulse = motion?.scrollPulse ?: 0f
-                val pressed = panelPressed
-                val glowRadius = size.minDimension * (if (pressed) 1.18f else 1.45f)
-                val specular = Brush.radialGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = (if (pressed) .34f else .18f) + pulse * .12f),
-                        Color.White.copy(alpha = .055f + pulse * .035f),
-                        Color.Transparent
-                    ),
-                    center = point,
-                    radius = glowRadius.coerceAtLeast(1f)
-                )
-                val sheen = Brush.linearGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = if (dark) .22f else .58f),
-                        Color.White.copy(alpha = .035f),
-                        edge.copy(alpha = if (dark) .10f else .035f)
-                    ),
-                    start = Offset(0f, 0f),
-                    end = Offset(size.width, size.height)
-                )
-                onDrawWithContent {
-                    drawContent()
-                    drawRoundRect(brush = sheen, cornerRadius = radius)
-                    drawRoundRect(brush = specular, cornerRadius = radius)
-                    if (opticalShader != null) {
-                        opticalShader.setFloatUniform("resolution", size.width, size.height)
-                        opticalShader.setFloatUniform("touch", point.x, point.y)
-                        opticalShader.setFloatUniform("intensity", if (pressed) 1.25f else .58f + pulse * .72f)
-                        opticalShader.setFloatUniform("phase", pulse * 8f + touchX * 3f + touchY * 2f)
-                        opticalPaint.shader = opticalShader
-                        drawContext.canvas.nativeCanvas.drawRoundRect(
-                            0f, 0f, size.width, size.height,
-                            radius.x, radius.y, opticalPaint
-                        )
-                    }
-                    drawRoundRect(
-                        brush = Brush.linearGradient(
-                            listOf(
-                                Color.White.copy(alpha = if (dark) .48f else .88f),
-                                edge.copy(alpha = if (dark) .12f else .24f),
-                                Color.White.copy(alpha = if (dark) .06f else .16f)
-                            )
-                        ),
-                        cornerRadius = radius,
-                        style = Stroke(width = 1.dp.toPx())
-                    )
-                    drawRoundRect(
-                        color = Color.White.copy(alpha = if (dark) .055f else .24f),
-                        topLeft = Offset(1.dp.toPx(), 1.dp.toPx()),
-                        size = Size(size.width - 2.dp.toPx(), 1.dp.toPx()),
-                        cornerRadius = CornerRadius(1.dp.toPx())
-                    )
-                }
-            }
-            .graphicsLayerCompatScale(pressedScale)
-            .pointerInput(motion) {
-                if (motion != null) {
+            .pointerInput(backdrop) {
+                if (backdrop != null) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
-                        panelPressed = true
-                        touchX = (down.position.x / size.width).coerceIn(0f, 1f)
-                        touchY = (down.position.y / size.height).coerceIn(0f, 1f)
-                        try {
-                            do {
-                                val event = awaitPointerEvent(PointerEventPass.Initial)
-                                val change = event.changes.firstOrNull()
-                                if (change != null) {
-                                    touchX = (change.position.x / size.width).coerceIn(0f, 1f)
-                                    touchY = (change.position.y / size.height).coerceIn(0f, 1f)
-                                    panelPressed = change.pressed
-                                }
-                            } while (event.changes.any { it.pressed })
-                        } finally {
-                            panelPressed = false
+                        val pressJob = launch {
+                            press.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 560f))
+                        }
+                        var previous = down.position
+                        do {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            val change = event.changes.firstOrNull()
+                            if (change != null) {
+                                val delta = change.position - previous
+                                previous = change.position
+                                val next = (drag.value + delta * 0.22f)
+                                drag.snapTo(
+                                    Offset(
+                                        next.x.coerceIn(-size.width * 0.16f, size.width * 0.16f),
+                                        next.y.coerceIn(-size.height * 0.16f, size.height * 0.16f)
+                                    )
+                                )
+                            }
+                        } while (event.changes.any { it.pressed })
+                        pressJob.cancel()
+                        launch {
+                            press.animateTo(0f, spring(dampingRatio = 0.52f, stiffness = 420f))
+                        }
+                        launch {
+                            drag.animateTo(Offset.Zero, spring(dampingRatio = 0.48f, stiffness = 360f))
                         }
                     }
                 }
@@ -233,79 +181,84 @@ internal fun LiquidGlassSurface(
     )
 }
 
-private fun Modifier.graphicsLayerCompatScale(scale: Float): Modifier =
-    this.then(Modifier.graphicsLayerScale(scale))
-
-private fun Modifier.graphicsLayerScale(scale: Float): Modifier =
-    graphicsLayer {
-        scaleX = scale
-        scaleY = scale
-    }
-
+/**
+ * Chrome surfaces use a live recording of the screen content behind them.
+ * This is real backdrop sampling/refraction, not a translucent gradient card.
+ */
 @Composable
-internal fun Modifier.liquidGlassChrome(dark: Boolean): Modifier {
+internal fun Modifier.liquidGlassChrome(
+    backdrop: Backdrop,
+    dark: Boolean,
+    shape: Shape = RoundedCornerShape(28.dp),
+    tintAlpha: Float = 0.13f
+): Modifier {
     val motion = LocalLiquidGlassMotion.current
-    var touchX by remember { mutableFloatStateOf(.5f) }
-    var touchY by remember { mutableFloatStateOf(.5f) }
-    var pressed by remember { mutableStateOf(false) }
-    val opticalShader = remember { if (Build.VERSION.SDK_INT >= 33) runCatching { RuntimeShader(LIQUID_GLASS_AGSL) }.getOrNull() else null }
-    val opticalPaint = remember(opticalShader) { AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG) }
+    val scope = rememberCoroutineScope()
+    val press = remember { Animatable(0f) }
+    val drag = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
+    val scroll = motion?.scrollPulse ?: 0f
 
-    return this
-        .drawWithCache {
-            val radius = CornerRadius(24.dp.toPx(), 24.dp.toPx())
-            val point = Offset(touchX * size.width, touchY * size.height)
-            val pulse = motion?.scrollPulse ?: 0f
-            val highlight = Brush.linearGradient(
-                listOf(
-                    Color.White.copy(alpha = if (dark) .30f else .72f),
-                    Color.White.copy(alpha = .035f + pulse * .025f),
-                    Color.White.copy(alpha = if (dark) .07f else .20f)
-                ),
-                start = Offset.Zero,
-                end = Offset(size.width, size.height)
+    return drawBackdrop(
+        backdrop = backdrop,
+        shape = { shape },
+        effects = {
+            vibrancy()
+            blur(if (dark) 1.4f.dp.toPx() else 1.1f.dp.toPx())
+            lens(
+                refractionHeight = (15f + press.value * 9f + scroll * 3f).dp.toPx(),
+                refractionAmount = (28f + press.value * 16f + scroll * 7f).dp.toPx(),
+                depthEffect = true,
+                chromaticAberration = true
             )
-            onDrawWithContent {
-                drawContent()
-                drawRoundRect(brush = highlight, cornerRadius = radius, style = Stroke(width = 1.dp.toPx()))
-                drawRoundRect(
-                    color = Color.White.copy(alpha = if (dark) .045f else .13f),
-                    topLeft = Offset(1.dp.toPx(), 1.dp.toPx()),
-                    size = Size(size.width - 2.dp.toPx(), 1.dp.toPx())
-                )
-                if (opticalShader != null) {
-                    opticalShader.setFloatUniform("resolution", size.width, size.height)
-                    opticalShader.setFloatUniform("touch", point.x, point.y)
-                    opticalShader.setFloatUniform("intensity", if (pressed) 1.15f else .46f + pulse * .65f)
-                    opticalShader.setFloatUniform("phase", pulse * 8f + touchX * 3f + touchY * 2f)
-                    opticalPaint.shader = opticalShader
-                    drawContext.canvas.nativeCanvas.drawRoundRect(
-                        0f, 0f, size.width, size.height, radius.x, radius.y, opticalPaint
+        },
+        highlight = {
+            Highlight.Default.copy(alpha = (0.68f + press.value * 0.28f + scroll * 0.1f).coerceIn(0f, 1f))
+        },
+        onDrawSurface = {
+            drawRect(
+                if (dark) Color(0xFF171C27).copy(alpha = tintAlpha + 0.035f)
+                else Color(0xFFF8FBFF).copy(alpha = tintAlpha)
+            )
+        },
+        onDrawFront = {
+            drawRoundRect(
+                color = Color.White.copy(alpha = if (dark) 0.20f else 0.46f),
+                style = Stroke(width = 0.9f.dp.toPx())
+            )
+        },
+        layerBlock = {
+            val offset = drag.value
+            val deformation = press.value
+            translationX = offset.x * 0.045f
+            translationY = offset.y * 0.045f
+            scaleX = 1f + deformation * 0.014f
+            scaleY = 1f + deformation * 0.014f
+        }
+    ).pointerInput(backdrop) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val pressJob = launch {
+                press.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = 620f))
+            }
+            var previous = down.position
+            do {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val change = event.changes.firstOrNull()
+                if (change != null) {
+                    val delta = change.position - previous
+                    previous = change.position
+                    val next = drag.value + delta * 0.18f
+                    drag.snapTo(
+                        Offset(
+                            next.x.coerceIn(-size.width * 0.12f, size.width * 0.12f),
+                            next.y.coerceIn(-size.height * 0.12f, size.height * 0.12f)
+                        )
                     )
                 }
-            }
+            } while (event.changes.any { it.pressed })
+            pressJob.cancel()
+            scope.launch { press.animateTo(0f, spring(dampingRatio = 0.5f, stiffness = 430f)) }
+            scope.launch { drag.animateTo(Offset.Zero, spring(dampingRatio = 0.46f, stiffness = 380f)) }
         }
-        .pointerInput(motion) {
-            if (motion != null) {
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    pressed = true
-                    touchX = (down.position.x / size.width).coerceIn(0f, 1f)
-                    touchY = (down.position.y / size.height).coerceIn(0f, 1f)
-                    try {
-                        do {
-                            val event = awaitPointerEvent(PointerEventPass.Initial)
-                            val change = event.changes.firstOrNull()
-                            if (change != null) {
-                                touchX = (change.position.x / size.width).coerceIn(0f, 1f)
-                                touchY = (change.position.y / size.height).coerceIn(0f, 1f)
-                                pressed = change.pressed
-                            }
-                        } while (event.changes.any { it.pressed })
-                    } finally {
-                        pressed = false
-                    }
-                }
-            }
-        }
+    }
 }
