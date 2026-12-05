@@ -45,6 +45,12 @@ The Room database currently uses schema version 3. Appointment reminder, recurre
 
 On Android 13 and later, Etqen requests the notification permission when a notification feature is enabled. If permission is denied, the requested feature is turned off and its preference is persisted. When the user later grants permission in Android Settings and returns to Etqen, the app reconciles the visible settings and restores the previously enabled daily-date, observance, and appointment reminder schedules. Notification scheduling remains local and does not require network access.
 
+## Local backup and restore
+
+Use **Settings → Data & Backup** to export a versioned JSON backup or restore one through Android's system file picker. A backup includes planned appointments (including recurrence, completion, time, duration, and reminder settings) and supported app preferences (language, appearance, widget opacity, and notification preferences). It does not contain notification permission grants, Android alarms, widget placements, or device calendar entries; these are device-owned and are rebuilt where possible after restore.
+
+Import validates the complete file before changing data. You can merge appointments (existing records with matching IDs are retained) or replace the current appointment list. Preferences are restored from the backup in either mode. Keep backup files in a location you control; Etqen does not upload them automatically. Use a trusted location because the JSON file contains personal appointment titles and dates.
+
 ## System integration boundary
 A normal third-party Android app cannot change date formatting inside arbitrary apps, Android SystemUI, the lock screen, or Samsung One UI. Etqen provides its own dual-date UI and conversion functionality. Deeper system-wide replacement requires privileged framework/OEM integration and is a separately scoped project.
 
@@ -59,4 +65,4 @@ The calendar includes selected fixed Ethiopian public/Orthodox observances and B
 English uses the Android system sans-serif family. Amharic currently uses the platform serif fallback. Nyala is a Microsoft typeface; the app does not bundle a redistributed copy without an appropriate font-embedding/redistribution licence. To use Nyala as requested, add a properly licensed `Nyala.ttf` as `app/src/main/res/font/nyala.ttf` and wire it into the Amharic Compose font family.
 
 ## Widgets
-The app provides four distinct widgets: a dual-date glance card, a seven-column month calendar, a next-observance countdown, and a compact date tile that emphasizes today's Ethiopian day number with smaller month and year text. Widget refresh intervals and actual resize affordances are controlled partly by Android launchers. Android launchers control the actual resize affordance; the providers declare horizontal/vertical resize support and minimum resize dimensions. Some launchers may restrict resizing independently of the app.
+The app provides five home-screen widget providers: the dual-date glance card, compact date, month calendar, next-observance countdown, and large today-date tile. Their shared provider behavior and launcher-specific resize affordances are documented by the widget metadata. Widget refresh intervals and actual resize affordances are controlled partly by Android launchers. Android launchers control the actual resize affordance; the providers declare horizontal/vertical resize support and minimum resize dimensions. Some launchers may restrict resizing independently of the app.
