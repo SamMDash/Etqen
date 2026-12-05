@@ -116,7 +116,7 @@ fun AppointmentPlannerDialog(
             ) {
                 OutlinedTextField(
                     value = title,
-                    onValueChange = { title = it },
+                    onValueChange = { title = it.take(120) },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text(if (am) "የቀጠሮ ስም" else "Appointment title") },
                     placeholder = { Text(if (am) "ለምሳሌ፦ የሐኪም ቀጠሮ" else "e.g. Clinic follow-up") },
