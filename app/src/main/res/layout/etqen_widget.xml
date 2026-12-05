@@ -3,14 +3,14 @@
     android:id="@+id/etqen_widget_root"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:orientation="vertical" android:gravity="center_vertical"
-    android:padding="16dp" android:background="#174B3D">
+    android:padding="16dp" android:background="#EFF2F7">
     <TextView android:id="@+id/widget_ethiopian_date" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:text="Etqen" android:textColor="#FFFFFF"
+        android:layout_height="wrap_content" android:text="Etqen" android:textColor="#272F3D"
         android:textSize="28sp" android:textStyle="bold"/>
     <TextView android:id="@+id/widget_gregorian_date" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:layout_marginTop="5dp"
-        android:text="Gregorian date" android:textColor="#DDEDE5" android:textSize="15sp"/>
+        android:text="Gregorian date" android:textColor="#5B677A" android:textSize="15sp"/>
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="8dp" android:text="ETQEN • እጥቅ"
-        android:textColor="#A8C8B9" android:textSize="10sp"/>
+        android:textColor="#5B6F97" android:textSize="10sp"/>
 </LinearLayout>

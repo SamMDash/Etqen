@@ -2,17 +2,17 @@
     android:id="@+id/next_event_widget_root"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:orientation="vertical" android:gravity="center_vertical"
-    android:padding="14dp" android:background="#174B3D">
+    android:padding="14dp" android:background="#EFF2F7">
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:text="UP NEXT • ETHIOPIAN CALENDAR" android:textColor="#BBD8C8"
+        android:text="UP NEXT • ETHIOPIAN CALENDAR" android:textColor="#5B6F97"
         android:textSize="10sp" android:textStyle="bold"/>
     <TextView android:id="@+id/next_event_title" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:layout_marginTop="5dp"
-        android:text="Fasika" android:textColor="#FFFFFF" android:textSize="24sp"
+        android:text="Fasika" android:textColor="#272F3D" android:textSize="24sp"
         android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
     <TextView android:id="@+id/next_event_date" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:layout_marginTop="2dp"
-        android:text="29 Miyazya 2019" android:textColor="#DDEDE5" android:textSize="16sp"/>
+        android:text="29 Miyazya 2019" android:textColor="#5B677A" android:textSize="16sp"/>
     <TextView android:id="@+id/next_event_countdown" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:layout_marginTop="4dp"
         android:text="In 12 days" android:textColor="#E5C477" android:textSize="14sp"

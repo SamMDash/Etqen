@@ -2,14 +2,14 @@
     android:id="@+id/minimal_widget_root"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:orientation="vertical" android:gravity="center_vertical"
-    android:padding="6dp" android:background="#174B3D">
+    android:padding="6dp" android:background="#EFF2F7">
     <TextView android:id="@+id/minimal_ethiopian_date"
         android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:text="1 Meskerem 2019" android:textColor="#FFFFFF"
+        android:text="1 Meskerem 2019" android:textColor="#272F3D"
         android:textSize="26sp" android:textStyle="bold" android:maxLines="1"
         android:ellipsize="end"/>
     <TextView android:id="@+id/minimal_gregorian_date"
         android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:text="Friday, 11 September" android:textColor="#DDEDE5"
+        android:text="Friday, 11 September" android:textColor="#5B677A"
         android:textSize="13sp" android:maxLines="1" android:ellipsize="end"/>
 </LinearLayout>
