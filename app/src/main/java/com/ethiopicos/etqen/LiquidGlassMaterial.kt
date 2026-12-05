@@ -125,6 +125,8 @@ internal fun LiquidGlassSurface(
     val base = if (dark) Color(0xFF242A36) else Color(0xFFFDFEFF)
     val lower = if (dark) Color(0xFF10141D) else Color(0xFFDDE5F0)
     val edge = if (dark) Color.White else Color(0xFF7890B0)
+    val opticalShader = remember { if (Build.VERSION.SDK_INT >= 33) runCatching { RuntimeShader(LIQUID_GLASS_AGSL) }.getOrNull() else null }
+    val opticalPaint = remember(opticalShader) { AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG) }
     val blur = if (hazeState != null && hazeStyle != null) {
         Modifier.hazeEffect(state = hazeState, style = hazeStyle)
     } else Modifier
@@ -162,8 +164,6 @@ internal fun LiquidGlassSurface(
                     center = point,
                     radius = glowRadius.coerceAtLeast(1f)
                 )
-                val opticalShader = if (Build.VERSION.SDK_INT >= 33) runCatching { RuntimeShader(LIQUID_GLASS_AGSL) }.getOrNull() else null
-                val opticalPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG)
                 val sheen = Brush.linearGradient(
                     colors = listOf(
                         Color.White.copy(alpha = if (dark) .22f else .58f),
