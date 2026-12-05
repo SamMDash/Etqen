@@ -63,9 +63,18 @@ object AppointmentCalculator {
     fun nextOccurrence(appointment: PlannedAppointment, afterMillis: Long): Long? {
         val intervalWeeks = appointment.recurrenceIntervalWeeks
         if (intervalWeeks <= 0 || appointment.completed) return null
+        val zone = TimeZone.getTimeZone("Africa/Addis_Ababa")
+        val base = Calendar.getInstance(zone).apply {
+            timeInMillis = appointment.targetMillis
+            val minutes = appointment.timeMinutes
+            set(Calendar.HOUR_OF_DAY, if (minutes == null) 8 else minutes / 60)
+            set(Calendar.MINUTE, if (minutes == null) 0 else minutes % 60)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
         val intervalMillis = intervalWeeks.toLong() * 7L * 24L * 60L * 60L * 1000L
-        if (afterMillis < appointment.targetMillis) return appointment.targetMillis
-        val elapsed = afterMillis - appointment.targetMillis
+        if (afterMillis < base) return appointment.targetMillis
+        val elapsed = afterMillis - base
         val occurrencesPassed = elapsed / intervalMillis + 1L
         return appointment.targetMillis + occurrencesPassed * intervalMillis
     }
