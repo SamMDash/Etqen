@@ -50,7 +50,11 @@ data class PlannedAppointment(
     val weeks: Int,
     val weekday: Int?,
     val targetMillis: Long,
-    val reminderMinutesBefore: Int? = null
+    val reminderMinutesBefore: Int? = null,
+    val recurrenceIntervalWeeks: Int = 0,
+    val completed: Boolean = false,
+    val timeMinutes: Int? = null,
+    val durationMinutes: Int = 30
 ) {
     val targetDate: EtDate get() = EtCalendar.from(Date(targetMillis))
 }
@@ -95,7 +99,24 @@ fun AppointmentPlannerDialog(
     var weekdayMenuExpanded by remember { mutableStateOf(false) }
     var reminderMinutesBefore by remember { mutableStateOf(initialAppointment?.reminderMinutesBefore ?: if (initialAppointment == null) 60 else null) }
     var reminderMenuExpanded by remember { mutableStateOf(false) }
+    var recurrenceIntervalWeeks by remember { mutableStateOf(initialAppointment?.recurrenceIntervalWeeks ?: 0) }
+    var recurrenceMenuExpanded by remember { mutableStateOf(false) }
+    var allDay by remember { mutableStateOf(initialAppointment?.timeMinutes == null) }
+    var timeText by remember { mutableStateOf(initialAppointment?.timeMinutes?.let { "%02d:%02d".format(it / 60, it % 60) } ?: "09:00") }
+    var durationText by remember { mutableStateOf(initialAppointment?.durationMinutes?.toString() ?: "30") }
+    val parsedTime = Regex("^([01]\\d|2[0-3]):([0-5]\\d)$").matchEntire(timeText)
+    val timeValid = allDay || parsedTime != null
+    val parsedDuration = durationText.toIntOrNull()
+    val durationValid = parsedDuration != null && parsedDuration in 5..720
     val reminderOptions = listOf(null, 0, 15, 60, 1440)
+    val recurrenceOptions = listOf(0, 1, 2, 4, 13)
+    fun recurrenceLabel(weeks: Int): String = when (weeks) {
+        0 -> if (am) "አንድ ጊዜ" else "Does not repeat"
+        1 -> if (am) "በየሳምንቱ" else "Every week"
+        2 -> if (am) "በየ2 ሳምንቱ" else "Every 2 weeks"
+        4 -> if (am) "በየ4 ሳምንቱ" else "Every 4 weeks"
+        else -> if (am) "በየ13 ሳምንቱ" else "Every 13 weeks"
+    }
     fun reminderLabel(minutes: Int?): String = when (minutes) {
         null -> if (am) "ማሳሰቢያ የለም" else "No reminder"
         0 -> if (am) "በቀጠሮው ቀን 8:00 ጠዋት" else "On appointment day at 8:00 AM"
@@ -164,6 +185,43 @@ fun AppointmentPlannerDialog(
                         }
                     }
                 }
+                Text(if (am) "የቀጠሮ ሰዓት" else "Appointment time")
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    androidx.compose.material3.Checkbox(checked = allDay, onCheckedChange = { allDay = it })
+                    Text(if (am) "ቀኑን ሙሉ" else "All day")
+                }
+                if (!allDay) {
+                    OutlinedTextField(
+                        value = timeText,
+                        onValueChange = { timeText = it.take(5) },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(if (am) "ሰዓት (HH:mm)" else "Time (24-hour HH:mm)") },
+                        placeholder = { Text("09:00") },
+                        singleLine = true,
+                        isError = !timeValid
+                    )
+                }
+                OutlinedTextField(
+                    value = durationText,
+                    onValueChange = { durationText = it.filter(Char::isDigit).take(3) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(if (am) "ቆይታ (ደቂቃ)" else "Duration (minutes)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    isError = !durationValid
+                )
+                Text(if (am) "ድግግሞሽ" else "Repeat")
+                androidx.compose.foundation.layout.Box {
+                    TextButton(onClick = { recurrenceMenuExpanded = true }) { Text(recurrenceLabel(recurrenceIntervalWeeks)) }
+                    DropdownMenu(expanded = recurrenceMenuExpanded, onDismissRequest = { recurrenceMenuExpanded = false }) {
+                        recurrenceOptions.forEach { interval ->
+                            DropdownMenuItem(text = { Text(recurrenceLabel(interval)) }, onClick = {
+                                recurrenceIntervalWeeks = interval
+                                recurrenceMenuExpanded = false
+                            })
+                        }
+                    }
+                }
                 Text(if (am) "የሳምንቱ ቀን (አማራጭ)" else "Weekday (optional)")
                 androidx.compose.foundation.layout.Box {
                     TextButton(onClick = { weekdayMenuExpanded = true }) {
@@ -210,7 +268,7 @@ fun AppointmentPlannerDialog(
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 TextButton(
-                    enabled = validWeeks,
+                    enabled = validWeeks && timeValid && durationValid,
                     onClick = {
                         targetEt?.let { onTemporaryMark(it); onDismiss() }
                     },
@@ -249,7 +307,10 @@ fun AppointmentPlannerDialog(
                             weeks = parsedWeeks,
                             weekday = weekday,
                             targetMillis = targetDate.time,
-                            reminderMinutesBefore = reminderMinutesBefore
+                            reminderMinutesBefore = reminderMinutesBefore,
+                            recurrenceIntervalWeeks = recurrenceIntervalWeeks,
+                            timeMinutes = if (allDay) null else parsedTime!!.groupValues[1].toInt() * 60 + parsedTime.groupValues[2].toInt(),
+                            durationMinutes = parsedDuration!!
                         )
                         onSaved(appointment)
                     },
