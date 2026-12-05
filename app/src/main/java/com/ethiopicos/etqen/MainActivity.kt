@@ -348,8 +348,15 @@ class MainActivity : ComponentActivity() {
         Scaffold(
             containerColor = scheme.background,
             topBar={ TopAppBar(
-                modifier = Modifier.hazeEffect(state = hazeState, style = hazeStyle),
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent),
+                // Keep the app header visually continuous with the screen background.
+                // The header should not add its own blurred or tinted surface.
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                    scrolledContainerColor = Color.Transparent,
+                    navigationIconContentColor = scheme.onBackground,
+                    titleContentColor = scheme.onBackground,
+                    actionIconContentColor = scheme.onBackground
+                ),
                 title={ Column { Text("Etqen",fontWeight=FontWeight.Bold,fontSize=22.sp,letterSpacing=(-.4).sp); Text(if(lang==Lang.AM)"የኢትዮጵያ ቀን መቁጠሪያ" else "ETHIOPIAN CALENDAR",fontSize=10.sp,color=Muted,letterSpacing=1.1.sp) } },
                 actions={ IconButton(onClick={lang=if(lang==Lang.AM)Lang.EN else Lang.AM;settingsScope.launch { AppPreferences.setLanguage(ctx,lang.name); WidgetAppearance.refreshAll(ctx); CalendarNotification.refresh(ctx) }}){Icon(Icons.Default.Language, if (lang == Lang.AM) "ቋንቋ ወደ እንግሊዝኛ ቀይር" else "Switch language to Amharic")} }
             ) },
