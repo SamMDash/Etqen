@@ -86,9 +86,9 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-private val Forest = Color(0xFF43546F)
-private val Mint = Color(0xFFE1E7F0)
-private val Muted = Color(0xFF737B85)
+private val Forest = EtqenPalette.primary
+private val Mint = EtqenPalette.lightSurfaceVariant
+private val Muted = EtqenPalette.muted
 
 private val LocalGlassHazeState = staticCompositionLocalOf<HazeState?> { null }
 private val LocalGlassHazeStyle = staticCompositionLocalOf<HazeStyle?> { null }
@@ -102,19 +102,26 @@ private fun GlassPanel(
 ) {
     val hazeState = LocalGlassHazeState.current
     val hazeStyle = LocalGlassHazeStyle.current
-    val top = if (dark) Color(0xFF303642).copy(alpha = .48f) else Color.White.copy(alpha = .42f)
-    val bottom = if (dark) Color(0xFF171B23).copy(alpha = .42f) else Color(0xFFE9EDF3).copy(alpha = .30f)
-    val edge = if (dark) Color.White.copy(alpha = .24f) else Color.White.copy(alpha = .72f)
-    val glassModifier = if (hazeState != null && hazeStyle != null) {
-        modifier.clip(shape).hazeEffect(state = hazeState, style = hazeStyle)
-    } else {
-        modifier.clip(shape)
-    }
+    val top = if (dark) EtqenPalette.glassDarkTop else EtqenPalette.glassLightTop
+    val bottom = if (dark) EtqenPalette.glassDarkBottom else EtqenPalette.glassLightBottom
+    val edge = if (dark) Color.White.copy(alpha = .25f) else Color.White.copy(alpha = .82f)
+    val glassModifier = modifier
+        .shadow(if (dark) 14.dp else 10.dp, shape, clip = false)
+        .clip(shape)
+        .then(
+            if (hazeState != null && hazeStyle != null) {
+                Modifier.hazeEffect(state = hazeState, style = hazeStyle)
+            } else {
+                Modifier
+            }
+        )
     Column(
         glassModifier
             .background(Brush.linearGradient(listOf(top, bottom)))
-            .border(BorderStroke(1.dp, Brush.linearGradient(listOf(edge, edge.copy(alpha = .28f)))), shape)
-            .padding(1.dp),
+            .border(
+                BorderStroke(1.dp, Brush.linearGradient(listOf(edge, edge.copy(alpha = if (dark) .12f else .36f)))),
+                shape
+            ),
         content = content
     )
 }
@@ -203,14 +210,14 @@ class MainActivity : ComponentActivity() {
     }
     val scheme=if(dark) darkColorScheme(
         primary=Color(0xFFC6D2F2), secondary=Color(0xFFAAB7D7), tertiary=Color(0xFFB9A9D9),
-        background=Color(0xFF101116), surface=Color(0xFF191B22),
-        surfaceVariant=Color(0xFF252832), onSurface=Color(0xFFE8EAF0),
-        onBackground=Color(0xFFE8EAF0), outline=Color(0xFF626978)
+        background=EtqenPalette.darkCanvas, surface=EtqenPalette.darkSurface,
+        surfaceVariant=EtqenPalette.darkSurfaceVariant, onSurface=EtqenPalette.darkText,
+        onBackground=EtqenPalette.darkText, outline=EtqenPalette.darkOutline
     ) else lightColorScheme(
-        primary=Forest, secondary=Color(0xFF687A94), tertiary=Color(0xFF8A789F),
-        background=Color(0xFFF3F4F6), surface=Color(0xFFFCFCFD),
-        surfaceVariant=Color(0xFFE9ECF1), onSurface=Color(0xFF202633),
-        onBackground=Color(0xFF202633), outline=Color(0xFFB8C0CC)
+        primary=EtqenPalette.primary, secondary=EtqenPalette.secondary, tertiary=EtqenPalette.tertiary,
+        background=EtqenPalette.lightCanvas, surface=EtqenPalette.lightSurface,
+        surfaceVariant=EtqenPalette.lightSurfaceVariant, onSurface=EtqenPalette.lightText,
+        onBackground=EtqenPalette.lightText, outline=EtqenPalette.lightOutline
     )
     val hazeState = remember { HazeState() }
     val glassHazeState = remember { HazeState() }
@@ -290,10 +297,10 @@ private fun LiquidGlassDock(
     hazeState: HazeState,
     hazeStyle: HazeStyle
 ) {
-    val shape = RoundedCornerShape(28.dp)
-    val dockTop = if (dark) Color(0xFF343B4A).copy(alpha = .22f) else Color.White.copy(alpha = .18f)
-    val dockBottom = if (dark) Color(0xFF171A22).copy(alpha = .30f) else Color(0xFFE8ECF2).copy(alpha = .18f)
-    val edge = if (dark) Color.White.copy(alpha = .22f) else Color.White.copy(alpha = .96f)
+    val shape = RoundedCornerShape(EtqenRadii.dock)
+    val dockTop = if (dark) Color(0xFF343B4A).copy(alpha = .30f) else Color.White.copy(alpha = .34f)
+    val dockBottom = if (dark) Color(0xFF171A22).copy(alpha = .38f) else Color(0xFFE8ECF2).copy(alpha = .28f)
+    val edge = if (dark) Color.White.copy(alpha = .28f) else Color.White.copy(alpha = .96f)
     val inactive = if (dark) Color(0xFFADB4C3) else Color(0xFF687386)
     val active = if (dark) Color(0xFFE6ECFF) else Forest
     val items = listOf(
@@ -307,14 +314,15 @@ private fun LiquidGlassDock(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 10.dp),
+            .padding(horizontal = 18.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
         Row(
             modifier = Modifier
+                .widthIn(max = 440.dp)
                 .fillMaxWidth()
-                .height(72.dp)
-                .shadow(20.dp, shape, clip = false)
+                .height(76.dp)
+                .shadow(24.dp, shape, clip = false)
                 .clip(shape)
                 .hazeEffect(state = hazeState, style = hazeStyle)
                 .background(Brush.verticalGradient(listOf(dockTop, dockBottom)))
@@ -330,14 +338,14 @@ private fun LiquidGlassDock(
                 val selected = page == destination
                 val selectedColor by animateColorAsState(
                     targetValue = if (selected) {
-                        if (dark) Color(0xFFB9C8EF).copy(alpha = .25f) else Color(0xFFD4DCE8).copy(alpha = .58f)
+                        if (dark) Color(0xFFB9C8EF).copy(alpha = .30f) else Color.White.copy(alpha = .72f)
                     } else Color.Transparent,
-                    animationSpec = spring(dampingRatio = .78f, stiffness = 480f),
+                    animationSpec = spring(dampingRatio = .76f, stiffness = 420f),
                     label = "dock-selection"
                 )
                 val iconSize by animateDpAsState(
-                    targetValue = if (selected) 25.dp else 23.dp,
-                    animationSpec = spring(dampingRatio = .72f, stiffness = 500f),
+                    targetValue = if (selected) 26.dp else 22.dp,
+                    animationSpec = spring(dampingRatio = .62f, stiffness = 520f),
                     label = "dock-icon-size"
                 )
                 val tint by animateColorAsState(
@@ -356,11 +364,19 @@ private fun LiquidGlassDock(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .graphicsLayer { scaleX = dockPressScale; scaleY = dockPressScale }
-                        .clip(RoundedCornerShape(22.dp))
+                        .graphicsLayer {
+                            scaleX = dockPressScale
+                            scaleY = dockPressScale
+                            translationY = if (selected) (-1.5f) else 0f
+                        }
+                        .clip(RoundedCornerShape(24.dp))
                         .background(selectedColor)
-                        .clickable(interactionSource = dockInteraction, indication = null) { onPageSelected(destination) }
-                        .padding(horizontal = 2.dp, vertical = 4.dp),
+                        .clickable(
+                            interactionSource = dockInteraction,
+                            indication = null,
+                            onClickLabel = label
+                        ) { onPageSelected(destination) }
+                        .padding(horizontal = 3.dp, vertical = 5.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
