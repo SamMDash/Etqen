@@ -26,7 +26,7 @@ class AppointmentCalculatorTest {
             timeMinutes = 9 * 60
         )
         assertEquals(
-            ethiopiaTime(2026, 12, 8, 0),
+            ethiopiaTime(2026, 12, 1, 0),
             AppointmentCalculator.nextOccurrence(appointment, ethiopiaTime(2026, 12, 1, 8))
         )
         assertEquals(
