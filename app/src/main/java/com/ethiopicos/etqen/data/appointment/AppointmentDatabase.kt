@@ -32,12 +32,16 @@ data class AppointmentEntity(
     val weeks: Int,
     val weekday: Int?,
     val targetMillis: Long,
-    val reminderMinutesBefore: Int? = null
+    val reminderMinutesBefore: Int? = null,
+    val recurrenceIntervalWeeks: Int = 0,
+    val completed: Boolean = false,
+    val timeMinutes: Int? = null,
+    val durationMinutes: Int = 30
 )
 
 @Dao
 interface AppointmentDao {
-    @Query("SELECT * FROM appointments ORDER BY targetMillis ASC, title COLLATE NOCASE ASC")
+    @Query("SELECT * FROM appointments ORDER BY completed ASC, targetMillis ASC, title COLLATE NOCASE ASC")
     fun observeAll(): Flow<List<AppointmentEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -49,11 +53,14 @@ interface AppointmentDao {
     @Query("DELETE FROM appointments WHERE id = :id")
     suspend fun deleteById(id: String)
 
+    @Query("UPDATE appointments SET completed = :completed WHERE id = :id")
+    suspend fun setCompleted(id: String, completed: Boolean)
+
     @Query("SELECT COUNT(*) FROM appointments")
     suspend fun count(): Int
 }
 
-@Database(entities = [AppointmentEntity::class], version = 2, exportSchema = false)
+@Database(entities = [AppointmentEntity::class], version = 3, exportSchema = false)
 abstract class EtqenDatabase : RoomDatabase() {
     abstract fun appointmentDao(): AppointmentDao
 
@@ -64,6 +71,15 @@ abstract class EtqenDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE appointments ADD COLUMN recurrenceIntervalWeeks INTEGER NOT NULL DEFAULT 0")
+                database.execSQL("ALTER TABLE appointments ADD COLUMN completed INTEGER NOT NULL DEFAULT 0")
+                database.execSQL("ALTER TABLE appointments ADD COLUMN timeMinutes INTEGER")
+                database.execSQL("ALTER TABLE appointments ADD COLUMN durationMinutes INTEGER NOT NULL DEFAULT 30")
+            }
+        }
+
         @Volatile private var instance: EtqenDatabase? = null
 
         fun get(context: Context): EtqenDatabase = instance ?: synchronized(this) {
@@ -71,7 +87,7 @@ abstract class EtqenDatabase : RoomDatabase() {
                 context.applicationContext,
                 EtqenDatabase::class.java,
                 "etqen.db"
-            ).addMigrations(MIGRATION_1_2).build().also { instance = it }
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { instance = it }
         }
     }
 }
@@ -92,6 +108,9 @@ class AppointmentRepository(context: Context) {
         require(appointment.weeks in 0..104) { "Weeks must be between 0 and 104" }
         require(appointment.weekday == null || appointment.weekday in 1..7) { "Invalid weekday" }
         require(appointment.reminderMinutesBefore == null || appointment.reminderMinutesBefore in setOf(0, 15, 60, 1440)) { "Invalid reminder interval" }
+        require(appointment.recurrenceIntervalWeeks in 0..52) { "Recurrence must be between 1 and 52 weeks" }
+        require(appointment.timeMinutes == null || appointment.timeMinutes in 0..1439) { "Invalid appointment time" }
+        require(appointment.durationMinutes in 5..720) { "Duration must be between 5 minutes and 12 hours" }
         dao.upsert(appointment.toEntity())
     }
 
@@ -149,7 +168,11 @@ private fun PlannedAppointment.toEntity() = AppointmentEntity(
     weeks = weeks,
     weekday = weekday,
     targetMillis = targetMillis,
-    reminderMinutesBefore = reminderMinutesBefore
+    reminderMinutesBefore = reminderMinutesBefore,
+    recurrenceIntervalWeeks = recurrenceIntervalWeeks,
+    completed = completed,
+    timeMinutes = timeMinutes,
+    durationMinutes = durationMinutes
 )
 
 private fun AppointmentEntity.toModel() = PlannedAppointment(
@@ -159,5 +182,9 @@ private fun AppointmentEntity.toModel() = PlannedAppointment(
     weeks = weeks,
     weekday = weekday,
     targetMillis = targetMillis,
-    reminderMinutesBefore = reminderMinutesBefore
+    reminderMinutesBefore = reminderMinutesBefore,
+    recurrenceIntervalWeeks = recurrenceIntervalWeeks,
+    completed = completed,
+    timeMinutes = timeMinutes,
+    durationMinutes = durationMinutes
 )
