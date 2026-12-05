@@ -50,6 +50,18 @@ internal class LiquidGlassMotion {
 
 internal val LocalLiquidGlassMotion =
     androidx.compose.runtime.staticCompositionLocalOf<LiquidGlassMotion?> { null }
+internal val LocalGlassBackdrop =
+    androidx.compose.runtime.staticCompositionLocalOf<Backdrop?> { null }
+
+@Composable
+internal fun Modifier.liquidGlassControl(
+    dark: Boolean,
+    shape: Shape = RoundedCornerShape(18.dp),
+    tintAlpha: Float = 0.09f
+): Modifier {
+    val backdrop = LocalGlassBackdrop.current ?: return this
+    return liquidGlassChrome(backdrop = backdrop, dark = dark, shape = shape, tintAlpha = tintAlpha)
+}
 
 @Composable
 internal fun Modifier.liquidGlassScrollTracking(motion: LiquidGlassMotion): Modifier {
