@@ -16,12 +16,12 @@ android {
         // Retain only the app's supported UI locales to reduce packaged resources.
         resourceConfigurations += listOf("en", "am")
     }
-    // ARM APKs are distributed; x86_64 is included for emulator CI and filtered from release artifacts.
+    // Ship device-specific ARM APKs; no universal APK is generated.
     splits {
         abi {
             isEnable = true
             reset()
-            include("arm64-v8a", "armeabi-v7a", "x86_64")
+            include("arm64-v8a", "armeabi-v7a")
             isUniversalApk = false
         }
     }
