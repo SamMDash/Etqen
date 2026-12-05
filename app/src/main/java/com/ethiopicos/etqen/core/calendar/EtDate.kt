@@ -64,10 +64,13 @@ data class EtDate(val year: Int, val month: Int, val day: Int) {
             return if (leap(year)) 366 else 365
         }
 
-        fun monthLength(year: Int, month: Int): Int = when (month) {
+        fun monthLength(year: Int, month: Int): Int {
+            require(year > 0) { "Ethiopian year must be positive" }
+            return when (month) {
             in 1..12 -> 30
             13 -> if (leap(year)) 6 else 5
-            else -> throw IllegalArgumentException("Month must be 1..13")
+                else -> throw IllegalArgumentException("Month must be 1..13")
+            }
         }
     }
 }
