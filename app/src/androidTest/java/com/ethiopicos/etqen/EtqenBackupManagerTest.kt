@@ -47,8 +47,8 @@ class EtqenBackupManagerTest {
         assertEquals(1, parsed.appointments.size)
         assertEquals("Clinic review", parsed.appointments.single().title)
         assertEquals(2, parsed.appointments.single().recurrenceIntervalWeeks)
-        assertEquals(60, parsed.appointments.single().reminderMinutesBefore)
-        assertEquals(540, parsed.appointments.single().timeMinutes)
+        assertEquals(60, parsed.appointments.single().reminderMinutesBefore ?: -1)
+        assertEquals(540, parsed.appointments.single().timeMinutes ?: -1)
         assertEquals(45, parsed.appointments.single().durationMinutes)
         assertNull(parsed.appointments.single().weekday)
     }
