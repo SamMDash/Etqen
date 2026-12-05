@@ -99,6 +99,7 @@ internal fun LiquidGlassSurface(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val motion = LocalLiquidGlassMotion.current
+    val scope = rememberCoroutineScope()
     val press = remember { Animatable(0f) }
     val drag = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
     val touch = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
@@ -168,8 +169,8 @@ internal fun LiquidGlassSurface(
                 if (backdrop != null) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
-                        touch.snapTo(down.position)
-                        val pressJob = launch {
+                        scope.launch { touch.snapTo(down.position) }
+                        val pressJob = scope.launch {
                             press.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 560f))
                         }
                         var previous = down.position
@@ -179,24 +180,26 @@ internal fun LiquidGlassSurface(
                             if (change != null) {
                                 val delta = change.position - previous
                                 previous = change.position
-                                touch.snapTo(change.position)
+                                scope.launch { touch.snapTo(change.position) }
                                 val next = (drag.value + delta * 0.22f)
-                                drag.snapTo(
-                                    Offset(
-                                        next.x.coerceIn(-size.width * 0.16f, size.width * 0.16f),
-                                        next.y.coerceIn(-size.height * 0.16f, size.height * 0.16f)
+                                scope.launch {
+                                    drag.snapTo(
+                                        Offset(
+                                            next.x.coerceIn(-size.width * 0.16f, size.width * 0.16f),
+                                            next.y.coerceIn(-size.height * 0.16f, size.height * 0.16f)
+                                        )
                                     )
-                                )
+                                }
                             }
                         } while (event.changes.any { it.pressed })
                         pressJob.cancel()
-                        launch {
+                        scope.launch {
                             press.animateTo(0f, spring(dampingRatio = 0.52f, stiffness = 420f))
                         }
-                        launch {
+                        scope.launch {
                             drag.animateTo(Offset.Zero, spring(dampingRatio = 0.48f, stiffness = 360f))
                         }
-                        launch {
+                        scope.launch {
                             touch.animateTo(Offset(size.width * 0.5f, size.height * 0.22f), spring(dampingRatio = 0.62f, stiffness = 220f))
                         }
                     }
@@ -273,8 +276,8 @@ internal fun Modifier.liquidGlassChrome(
     ).pointerInput(backdrop) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
-            touch.snapTo(down.position)
-            val pressJob = launch {
+            scope.launch { touch.snapTo(down.position) }
+            val pressJob = scope.launch {
                 press.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = 620f))
             }
             var previous = down.position
@@ -284,14 +287,16 @@ internal fun Modifier.liquidGlassChrome(
                 if (change != null) {
                     val delta = change.position - previous
                     previous = change.position
-                    touch.snapTo(change.position)
+                    scope.launch { touch.snapTo(change.position) }
                     val next = drag.value + delta * 0.18f
-                    drag.snapTo(
-                        Offset(
-                            next.x.coerceIn(-size.width * 0.12f, size.width * 0.12f),
-                            next.y.coerceIn(-size.height * 0.12f, size.height * 0.12f)
+                    scope.launch {
+                        drag.snapTo(
+                            Offset(
+                                next.x.coerceIn(-size.width * 0.12f, size.width * 0.12f),
+                                next.y.coerceIn(-size.height * 0.12f, size.height * 0.12f)
+                            )
                         )
-                    )
+                    }
                 }
             } while (event.changes.any { it.pressed })
             pressJob.cancel()
