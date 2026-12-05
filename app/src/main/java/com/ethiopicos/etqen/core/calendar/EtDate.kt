@@ -3,7 +3,7 @@ package com.ethiopicos.etqen.core.calendar
 import android.icu.util.EthiopicCalendar
 import android.icu.util.TimeZone
 import android.icu.util.ULocale
-import com.ethiopicos.etqen.Lang
+import com.ethiopicos.etqen.core.localization.Lang
 import java.util.Calendar
 import java.util.Date
 

@@ -1,5 +1,7 @@
 package com.ethiopicos.etqen
 
+import com.ethiopicos.etqen.core.localization.Lang
+
 import com.ethiopicos.etqen.core.calendar.EtDate
 
 import com.ethiopicos.etqen.core.calendar.EtCalendar

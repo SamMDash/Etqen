@@ -2,6 +2,7 @@ package com.ethiopicos.etqen
 
 import com.ethiopicos.etqen.core.calendar.EtCalendar
 import com.ethiopicos.etqen.core.calendar.EtDate
+import com.ethiopicos.etqen.core.localization.Lang
 
 import android.app.Activity
 import android.content.BroadcastReceiver
@@ -112,6 +113,8 @@ private fun GlassPanel(
     )
 }
 
+
+private enum class Page { TODAY, CALENDAR, CONVERT, SETTINGS }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { EtqenApp() } }

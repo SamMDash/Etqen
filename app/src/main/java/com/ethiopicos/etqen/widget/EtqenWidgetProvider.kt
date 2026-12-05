@@ -1,5 +1,7 @@
 package com.ethiopicos.etqen.widget
 
+import com.ethiopicos.etqen.core.localization.Lang
+
 import com.ethiopicos.etqen.core.calendar.EtCalendar
 
 import android.app.PendingIntent
@@ -52,7 +54,7 @@ open class EtqenWidgetProvider : AppWidgetProvider() {
         val date = EtCalendar.today()
         val prefs = context.getSharedPreferences("etqen", Context.MODE_PRIVATE)
         val amharic = prefs.getString("lang", "AM") != "EN"
-        val etText = EtCalendar.format(date, if (amharic) com.ethiopicos.etqen.Lang.AM else com.ethiopicos.etqen.Lang.EN)
+        val etText = EtCalendar.format(date, if (amharic) Lang.AM else com.ethiopicos.etqen.Lang.EN)
         val gregorian = SimpleDateFormat("EEE, d MMM yyyy", Locale.getDefault()).format(Date())
         ids.forEach { id ->
             val views = RemoteViews(context.packageName, R.layout.etqen_widget)

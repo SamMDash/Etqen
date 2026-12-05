@@ -1,5 +1,7 @@
 package com.ethiopicos.etqen.widget
 
+import com.ethiopicos.etqen.core.localization.Lang
+
 import com.ethiopicos.etqen.core.calendar.EtCalendar
 
 import android.app.PendingIntent
