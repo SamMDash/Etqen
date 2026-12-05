@@ -151,75 +151,6 @@ class MainActivity : ComponentActivity() {
     val prefs= remember { ctx.getSharedPreferences("etqen",0) }
     val settings by AppPreferences.flow(ctx).collectAsState(initial = emptyPreferences())
     val settingsScope = rememberCoroutineScope()
-    var pendingBackupExport by remember { mutableStateOf<String?>(null) }
-    var pendingBackupImport by remember { mutableStateOf<ParsedEtqenBackup?>(null) }
-    val exportBackupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        val payload = pendingBackupExport
-        pendingBackupExport = null
-        if (uri != null && payload != null) {
-            settingsScope.launch {
-                try {
-                    withContext(Dispatchers.IO) {
-                        val output = ctx.contentResolver.openOutputStream(uri)
-                            ?: error("Could not open the selected destination.")
-                        output.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
-                    }
-                    Toast.makeText(ctx, if (lang == Lang.AM) "ምትኬው ተቀምጧል" else "Backup saved successfully", Toast.LENGTH_LONG).show()
-                } catch (error: Exception) {
-                    Toast.makeText(ctx, error.message ?: "Could not save backup", Toast.LENGTH_LONG).show()
-                }
-            }
-        }
-    }
-    val importBackupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            settingsScope.launch {
-                try {
-                    val raw = withContext(Dispatchers.IO) {
-                        val input = ctx.contentResolver.openInputStream(uri)
-                            ?: error("Could not open the selected backup.")
-                        input.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                    }
-                    pendingBackupImport = EtqenBackupManager.parseBackup(raw)
-                } catch (error: Exception) {
-                    Toast.makeText(ctx, error.message ?: "Could not read backup", Toast.LENGTH_LONG).show()
-                }
-            }
-        }
-    }
-    val exportBackup: () -> Unit = {
-        settingsScope.launch {
-            try {
-                pendingBackupExport = EtqenBackupManager.createBackup(ctx)
-                exportBackupLauncher.launch("Etqen-backup-${System.currentTimeMillis()}.json")
-            } catch (error: Exception) {
-                Toast.makeText(ctx, error.message ?: "Could not create backup", Toast.LENGTH_LONG).show()
-            }
-        }
-    }
-    val importBackup: () -> Unit = {
-        importBackupLauncher.launch(arrayOf("application/json", "text/json", "application/octet-stream"))
-    }
-    val restoreBackup: (Boolean) -> Unit = { replaceExisting ->
-        val backup = pendingBackupImport
-        pendingBackupImport = null
-        if (backup != null) {
-            settingsScope.launch {
-                try {
-                    EtqenBackupManager.restoreBackup(ctx, backup, replaceExisting)
-                    if (!backup.preferences.calendarNotificationEnabled) CalendarNotification.setEnabled(ctx, false)
-                    else if (notificationPermissionGranted) CalendarNotification.setEnabled(ctx, true)
-                    if (!backup.preferences.observanceRemindersEnabled) ObservanceReminders.setEnabled(ctx, false)
-                    else if (notificationPermissionGranted) ObservanceReminders.setEnabled(ctx, true)
-                    AppointmentReminders.scheduleAll(ctx)
-                    WidgetAppearance.refreshAll(ctx)
-                    Toast.makeText(ctx, if (lang == Lang.AM) "መረጃው ተመልሷል" else "Backup restored successfully", Toast.LENGTH_LONG).show()
-                } catch (error: Exception) {
-                    Toast.makeText(ctx, error.message ?: "Could not restore backup", Toast.LENGTH_LONG).show()
-                }
-            }
-        }
-    }
     val lifecycleOwner = LocalLifecycleOwner.current
     var notificationPermissionGranted by remember {
         mutableStateOf(
@@ -309,6 +240,75 @@ class MainActivity : ComponentActivity() {
     var page by rememberSaveable { mutableStateOf(Page.TODAY) }
     var temporaryDateMarks by remember { mutableStateOf<Set<EtDate>>(emptySet()) }
     var dark by rememberSaveable { mutableStateOf(prefs.getBoolean("dark",false)) }
+    var pendingBackupExport by remember { mutableStateOf<String?>(null) }
+    var pendingBackupImport by remember { mutableStateOf<ParsedEtqenBackup?>(null) }
+    val exportBackupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val payload = pendingBackupExport
+        pendingBackupExport = null
+        if (uri != null && payload != null) {
+            settingsScope.launch {
+                try {
+                    withContext(Dispatchers.IO) {
+                        val output = ctx.contentResolver.openOutputStream(uri)
+                            ?: error("Could not open the selected destination.")
+                        output.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+                    }
+                    Toast.makeText(ctx, if (lang == Lang.AM) "ምትኬው ተቀምጧል" else "Backup saved successfully", Toast.LENGTH_LONG).show()
+                } catch (error: Exception) {
+                    Toast.makeText(ctx, error.message ?: "Could not save backup", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+    val importBackupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            settingsScope.launch {
+                try {
+                    val raw = withContext(Dispatchers.IO) {
+                        val input = ctx.contentResolver.openInputStream(uri)
+                            ?: error("Could not open the selected backup.")
+                        input.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    }
+                    pendingBackupImport = EtqenBackupManager.parseBackup(raw)
+                } catch (error: Exception) {
+                    Toast.makeText(ctx, error.message ?: "Could not read backup", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+    val exportBackup: () -> Unit = {
+        settingsScope.launch {
+            try {
+                pendingBackupExport = EtqenBackupManager.createBackup(ctx)
+                exportBackupLauncher.launch("Etqen-backup-${System.currentTimeMillis()}.json")
+            } catch (error: Exception) {
+                Toast.makeText(ctx, error.message ?: "Could not create backup", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+    val importBackup: () -> Unit = {
+        importBackupLauncher.launch(arrayOf("application/json", "text/json", "application/octet-stream"))
+    }
+    val restoreBackup: (Boolean) -> Unit = { replaceExisting ->
+        val backup = pendingBackupImport
+        pendingBackupImport = null
+        if (backup != null) {
+            settingsScope.launch {
+                try {
+                    EtqenBackupManager.restoreBackup(ctx, backup, replaceExisting)
+                    if (!backup.preferences.calendarNotificationEnabled) CalendarNotification.setEnabled(ctx, false)
+                    else if (notificationPermissionGranted) CalendarNotification.setEnabled(ctx, true)
+                    if (!backup.preferences.observanceRemindersEnabled) ObservanceReminders.setEnabled(ctx, false)
+                    else if (notificationPermissionGranted) ObservanceReminders.setEnabled(ctx, true)
+                    AppointmentReminders.scheduleAll(ctx)
+                    WidgetAppearance.refreshAll(ctx)
+                    Toast.makeText(ctx, if (lang == Lang.AM) "መረጃው ተመልሷል" else "Backup restored successfully", Toast.LENGTH_LONG).show()
+                } catch (error: Exception) {
+                    Toast.makeText(ctx, error.message ?: "Could not restore backup", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
     LaunchedEffect(ctx) { AppPreferences.migrateLegacy(ctx) }
     LaunchedEffect(settings, notificationPermissionGranted) {
         settings[stringPreferencesKey("lang")]?.let { lang = if (it == "EN") Lang.EN else Lang.AM }
