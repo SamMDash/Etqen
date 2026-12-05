@@ -3,8 +3,9 @@ package com.ethiopicos.etqen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import com.ethiopicos.etqen.core.calendar.EtCalendar
-import com.ethiopicos.etqen.core.calendar.EtDate
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.Date
 import java.util.Calendar
 import java.util.TimeZone
@@ -38,7 +39,7 @@ class AppointmentCalculatorTest {
         )
     }
 
-    private fun occurrenceDate(millis: Long): EtDate = EtCalendar.from(Date(millis))
+    private fun occurrenceDate(millis: Long): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = TimeZone.getTimeZone("Africa/Addis_Ababa") }.format(Date(millis))
 
     @Test
     fun reminderWindowUsesActualAppointmentTimeInsteadOfSkippingCurrentOccurrence() {
@@ -59,8 +60,8 @@ class AppointmentCalculatorTest {
         val afterReminderWindow = AppointmentCalculator.nextReminderOccurrence(
             appointment, ethiopiaTime(2026, 12, 1, 8, 1), 60
         )!!
-        assertEquals(EtDate(2026, 12, 1), occurrenceDate(beforeReminder))
-        assertEquals(EtDate(2026, 12, 8), occurrenceDate(afterReminderWindow))
+        assertEquals("2026-12-01", occurrenceDate(beforeReminder))
+        assertEquals("2026-12-08", occurrenceDate(afterReminderWindow))
     }
 
     @Test
@@ -76,11 +77,11 @@ class AppointmentCalculatorTest {
             timeMinutes = 9 * 60
         )
         assertEquals(
-            EtDate(2026, 12, 1),
+            "2026-12-01",
             occurrenceDate(AppointmentCalculator.nextReminderOccurrence(appointment, ethiopiaTime(2026, 12, 1, 8, 30), 15)!!)
         )
         assertEquals(
-            EtDate(2026, 12, 8),
+            "2026-12-08",
             occurrenceDate(AppointmentCalculator.nextReminderOccurrence(appointment, ethiopiaTime(2026, 12, 1, 8, 50), 15)!!)
         )
     }
@@ -97,7 +98,7 @@ class AppointmentCalculatorTest {
             timeMinutes = 9 * 60
         )
         assertEquals(
-            EtDate(2026, 12, 1),
+            "2026-12-01",
             occurrenceDate(AppointmentCalculator.nextReminderOccurrence(appointment, ethiopiaTime(2026, 12, 1, 7, 59), 60)!!)
         )
         assertNull(AppointmentCalculator.nextReminderOccurrence(appointment, ethiopiaTime(2026, 12, 1, 8, 1), 60))
@@ -114,7 +115,7 @@ class AppointmentCalculatorTest {
             targetMillis = ethiopiaTime(2026, 12, 1, 0)
         )
         assertEquals(
-            EtDate(2026, 12, 1),
+            "2026-12-01",
             occurrenceDate(AppointmentCalculator.nextReminderOccurrence(appointment, ethiopiaTime(2026, 12, 1, 6, 59), 60)!!)
         )
         assertNull(AppointmentCalculator.nextReminderOccurrence(appointment, ethiopiaTime(2026, 12, 1, 7, 1), 60))
