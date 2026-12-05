@@ -61,6 +61,9 @@ The app delegates Gregorian/Ethiopian field conversion to Android ICU's `Ethiopi
 ## Calendar observances and accuracy
 The calendar includes selected fixed Ethiopian public/Orthodox observances and Bahire Hasab movable observances. Weekly Wednesday/Friday fasts are not displayed in the month grid or monthly agenda. The movable sequence is calculated from the Fast of Nineveh and remains provisional pending year-by-year validation with an authoritative EOTC calendar. Islamic holidays are not shown as exact dates because local moon-sighting announcements can differ. Verify church-calendar dates with the relevant EOTC parish/authority for liturgical use.
 
+## App surface and navigation
+The shared top app header is transparent and uses the same screen background across the Today, Calendar, Converter, and Settings tabs. The header does not add a separate blur or tinted surface.
+
 ## Typeface
 English uses the Android system sans-serif family. Amharic currently uses the platform serif fallback. Nyala is a Microsoft typeface; the app does not bundle a redistributed copy without an appropriate font-embedding/redistribution licence. To use Nyala as requested, add a properly licensed `Nyala.ttf` as `app/src/main/res/font/nyala.ttf` and wire it into the Amharic Compose font family.
 
