@@ -1,9 +1,12 @@
 package com.ethiopicos.etqen
 
+import android.graphics.Paint as AndroidPaint
+import android.graphics.RuntimeShader
+import android.os.Build
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Column
@@ -26,7 +29,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.unit.IntSize
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
@@ -42,6 +45,23 @@ import dev.chrisbanes.haze.hazeEffect
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+
+private const val LIQUID_GLASS_AGSL = """
+    uniform float2 resolution;
+    uniform float2 touch;
+    uniform float intensity;
+    uniform float phase;
+
+    half4 main(float2 coord) {
+        float2 uv = coord / resolution;
+        float2 delta = (coord - touch) / max(resolution.x, resolution.y);
+        float distanceFromTouch = length(delta);
+        float ripple = abs(sin(distanceFromTouch * 126.0 - phase)) * exp(-distanceFromTouch * 15.0);
+        float edge = pow(clamp(1.0 - abs(uv.y - 0.5) * 2.0, 0.0, 1.0), 3.0);
+        float glint = clamp((ripple * 0.105 + edge * 0.018) * intensity, 0.0, 0.14);
+        return half4(0.84, 0.93, 1.0, glint);
+    }
+"""
 
 /**
  * Shared motion signals for the app-wide glass material. Scroll is observed
@@ -142,6 +162,8 @@ internal fun LiquidGlassSurface(
                     center = point,
                     radius = glowRadius.coerceAtLeast(1f)
                 )
+                val opticalShader = if (Build.VERSION.SDK_INT >= 33) runCatching { RuntimeShader(LIQUID_GLASS_AGSL) }.getOrNull() else null
+                val opticalPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG)
                 val sheen = Brush.linearGradient(
                     colors = listOf(
                         Color.White.copy(alpha = if (dark) .22f else .58f),
@@ -155,6 +177,17 @@ internal fun LiquidGlassSurface(
                     drawContent()
                     drawRoundRect(brush = sheen, cornerRadius = radius)
                     drawRoundRect(brush = specular, cornerRadius = radius)
+                    if (opticalShader != null) {
+                        opticalShader.setFloatUniform("resolution", size.width, size.height)
+                        opticalShader.setFloatUniform("touch", point.x, point.y)
+                        opticalShader.setFloatUniform("intensity", if (pressed) 1.25f else .58f + pulse * .72f)
+                        opticalShader.setFloatUniform("phase", pulse * 8f + touchX * 3f + touchY * 2f)
+                        opticalPaint.shader = opticalShader
+                        drawContext.canvas.nativeCanvas.drawRoundRect(
+                            0f, 0f, size.width, size.height,
+                            radius.x, radius.y, opticalPaint
+                        )
+                    }
                     drawRoundRect(
                         brush = Brush.linearGradient(
                             listOf(
