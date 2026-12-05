@@ -23,6 +23,9 @@ import android.os.Bundle
 import android.provider.CalendarContract
 import androidx.core.view.WindowInsetsControllerCompat
 import android.widget.Toast
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -144,15 +147,24 @@ class MainActivity : ComponentActivity() {
     val prefs= remember { ctx.getSharedPreferences("etqen",0) }
     val settings by AppPreferences.flow(ctx).collectAsState(initial = emptyPreferences())
     val settingsScope = rememberCoroutineScope()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var notificationPermissionGranted by remember {
+        mutableStateOf(
+            Build.VERSION.SDK_INT < 33 ||
+                ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        )
+    }
     var calendarNotificationEnabled by rememberSaveable { mutableStateOf(prefs.getBoolean("calendar_notification_enabled",false)) }
     var observanceRemindersEnabled by rememberSaveable { mutableStateOf(ObservanceReminders.isEnabled(ctx)) }
     var widgetOpacity by rememberSaveable { mutableIntStateOf(prefs.getInt("widget_background_opacity", 100)) }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        notificationPermissionGranted = granted
         calendarNotificationEnabled = granted
         CalendarNotification.setEnabled(ctx, granted)
         settingsScope.launch { AppPreferences.setCalendarNotification(ctx, granted) }
     }
     val reminderPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        notificationPermissionGranted = granted
         observanceRemindersEnabled = granted
         ObservanceReminders.setEnabled(ctx, granted)
         settingsScope.launch { AppPreferences.setObservanceReminders(ctx, granted) }
@@ -187,6 +199,25 @@ class MainActivity : ComponentActivity() {
             settingsScope.launch { AppPreferences.setObservanceReminders(ctx, true) }
         }
     }
+    DisposableEffect(ctx, lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                val allowed = Build.VERSION.SDK_INT < 33 ||
+                    ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                val permissionWasAllowed = notificationPermissionGranted
+                notificationPermissionGranted = allowed
+                calendarNotificationEnabled = allowed && prefs.getBoolean("calendar_notification_enabled", false)
+                observanceRemindersEnabled = allowed && prefs.getBoolean("observance_reminders_enabled", false)
+                if (allowed && !permissionWasAllowed) {
+                    if (calendarNotificationEnabled) CalendarNotification.refresh(ctx)
+                    if (observanceRemindersEnabled) ObservanceReminders.schedule(ctx)
+                    settingsScope.launch { AppointmentReminders.scheduleAll(ctx) }
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     var dateRefreshToken by remember { mutableIntStateOf(0) }
     DisposableEffect(ctx) {
         val filter = IntentFilter().apply {
@@ -206,12 +237,12 @@ class MainActivity : ComponentActivity() {
     var temporaryDateMarks by remember { mutableStateOf<Set<EtDate>>(emptySet()) }
     var dark by rememberSaveable { mutableStateOf(prefs.getBoolean("dark",false)) }
     LaunchedEffect(ctx) { AppPreferences.migrateLegacy(ctx) }
-    LaunchedEffect(settings) {
+    LaunchedEffect(settings, notificationPermissionGranted) {
         settings[stringPreferencesKey("lang")]?.let { lang = if (it == "EN") Lang.EN else Lang.AM }
         settings[booleanPreferencesKey("dark")]?.let { dark = it }
         settings[intPreferencesKey("widget_background_opacity")]?.let { widgetOpacity = it }
-        settings[booleanPreferencesKey("calendar_notification_enabled")]?.let { calendarNotificationEnabled = it }
-        settings[booleanPreferencesKey("observance_reminders_enabled")]?.let { observanceRemindersEnabled = it }
+        settings[booleanPreferencesKey("calendar_notification_enabled")]?.let { calendarNotificationEnabled = it && notificationPermissionGranted }
+        settings[booleanPreferencesKey("observance_reminders_enabled")]?.let { observanceRemindersEnabled = it && notificationPermissionGranted }
     }
     val scheme=if(dark) darkColorScheme(
         primary=Color(0xFFC6D2F2), secondary=Color(0xFFAAB7D7), tertiary=Color(0xFFB9A9D9),
