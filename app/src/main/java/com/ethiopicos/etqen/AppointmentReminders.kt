@@ -12,6 +12,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import com.ethiopicos.etqen.data.appointment.AppointmentRepository
+import com.ethiopicos.etqen.core.calendar.EtCalendar
 import kotlinx.coroutines.flow.first
 import java.util.Calendar
 import java.util.TimeZone
