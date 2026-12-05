@@ -260,7 +260,7 @@ class MainActivity : ComponentActivity() {
             StatCard(if(am)"የወሩ ቀን" else "Day of month",et.day.toString(),Modifier.weight(1f))
             StatCard(if(am)"ወር" else "Month", "${et.month} / 13",Modifier.weight(1f))
         }
-        GlassPanel(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp)) {
+        GlassPanel(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp),dark=MaterialTheme.colorScheme.background.red < .1f) {
             Row(Modifier.fillMaxWidth().padding(17.dp),verticalAlignment=Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Text(if(am)"ቀኑን አጋራ" else "Share today's date",fontWeight=FontWeight.SemiBold);Text(if(am)"ሁለቱንም ቀኖች አጋራ" else "Share both calendar dates",color=Muted,fontSize=12.sp) }
                 IconButton(onClick={val text="Etqen • ${EtCalendar.format(et,lang)}\n$greg";ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT,text),"Share date"))}) { Icon(Icons.Default.ContentCopy,"Share date") }
@@ -375,16 +375,18 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
     }
 
     Column(modifier.fillMaxSize().padding(horizontal=16.dp,vertical=10.dp)) {
-        Row(verticalAlignment=Alignment.CenterVertically) {
-            IconButton(onClick={ scope.launch { pagerState.animateScrollToPage((pagerState.currentPage - 1).coerceAtLeast(0)) } }) {
-                Icon(Icons.Default.ChevronLeft,if(am)"ያለፈው ወር" else "Previous month")
-            }
-            Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally) {
-                Text(EtCalendar.month(visibleMonth,lang),fontSize=22.sp,fontWeight=FontWeight.Bold)
-                Text(visibleMonth.year.toString() + " E.C.",color=Muted,fontSize=12.sp)
-            }
-            IconButton(onClick={ scope.launch { pagerState.animateScrollToPage((pagerState.currentPage + 1).coerceAtMost(2000)) } }) {
-                Icon(Icons.Default.ChevronRight,if(am)"ቀጣይ ወር" else "Next month")
+        GlassPanel(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp),dark=MaterialTheme.colorScheme.background.red < .1f) {
+            Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.padding(horizontal=8.dp,vertical=4.dp)) {
+                IconButton(onClick={ scope.launch { pagerState.animateScrollToPage((pagerState.currentPage - 1).coerceAtLeast(0)) } }) {
+                    Icon(Icons.Default.ChevronLeft,if(am)"ያለፈው ወር" else "Previous month")
+                }
+                Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally) {
+                    Text(EtCalendar.month(visibleMonth,lang),fontSize=22.sp,fontWeight=FontWeight.Bold)
+                    Text(visibleMonth.year.toString() + " E.C.",color=Muted,fontSize=12.sp)
+                }
+                IconButton(onClick={ scope.launch { pagerState.animateScrollToPage((pagerState.currentPage + 1).coerceAtMost(2000)) } }) {
+                    Icon(Icons.Default.ChevronRight,if(am)"ቀጣይ ወር" else "Next month")
+                }
             }
         }
         Row(Modifier.fillMaxWidth().padding(vertical=5.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
@@ -641,7 +643,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
     }
 }
 @Composable private fun NumField(label:String,value:String,onChange:(String)->Unit,modifier:Modifier){OutlinedTextField(value,{onChange(it.filter(Char::isDigit).take(4))},modifier,label={Text(label)},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))}
-@Composable private fun ResultBox(label:String,value:String){Surface(color=Mint,shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text(label,color=Forest,fontSize=12.sp);Text(value,color=Forest,fontWeight=FontWeight.Bold,fontSize=19.sp)}}}
+@Composable private fun ResultBox(label:String,value:String){GlassPanel(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(20.dp),dark=MaterialTheme.colorScheme.background.red < .1f){Column(Modifier.padding(18.dp)){Text(label,color=MaterialTheme.colorScheme.secondary,fontSize=12.sp);Text(value,color=MaterialTheme.colorScheme.onSurface,fontWeight=FontWeight.Bold,fontSize=20.sp)}}}
 @Composable private fun SettingsPage(
     lang:Lang,
     dark:Boolean,
@@ -668,7 +670,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
             }
         }
         Text(if(am)"የዊጀት ገጽታ" else "WIDGET APPEARANCE",color=Muted,fontSize=11.sp,fontWeight=FontWeight.Bold)
-        Surface(color=MaterialTheme.colorScheme.surface,shape=RoundedCornerShape(20.dp)) {
+        GlassPanel(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp),dark=MaterialTheme.colorScheme.background.red < .1f) {
             Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     Text(if(am)"የጀርባ ግልጽነት" else "Background opacity",fontWeight=FontWeight.SemiBold,modifier=Modifier.weight(1f))
@@ -683,7 +685,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
             }
         }
         Text(if(am)"የቀን ማሳያ" else "DATE AT A GLANCE",color=Muted,fontSize=11.sp,fontWeight=FontWeight.Bold)
-        Surface(color=MaterialTheme.colorScheme.surface,shape=RoundedCornerShape(20.dp)) {
+        GlassPanel(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp),dark=MaterialTheme.colorScheme.background.red < .1f) {
             Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -700,7 +702,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
             }
         }
         Text(if(am)"የበዓላት ማሳሰቢያ" else "OBSERVANCE REMINDERS",color=Muted,fontSize=11.sp,fontWeight=FontWeight.Bold)
-        Surface(color=MaterialTheme.colorScheme.surface,shape=RoundedCornerShape(20.dp)) {
+        GlassPanel(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp),dark=MaterialTheme.colorScheme.background.red < .1f) {
             Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -717,7 +719,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
             }
         }
         Text(if(am)"ስለ Etqen" else "ABOUT ETQEN",color=Muted,fontSize=11.sp,fontWeight=FontWeight.Bold)
-        Surface(color=MaterialTheme.colorScheme.surface,shape=RoundedCornerShape(20.dp)) {
+        GlassPanel(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp),dark=MaterialTheme.colorScheme.background.red < .1f) {
             Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
                 Text("Etqen",fontWeight=FontWeight.Bold,fontSize=18.sp)
                 Text("Version " + BuildConfig.VERSION_NAME,color=Muted,fontSize=12.sp)
