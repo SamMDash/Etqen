@@ -14,8 +14,7 @@ android {
         versionCode = providers.gradleProperty("releaseVersionCode").orElse("1").get().toInt()
         versionName = providers.gradleProperty("releaseVersion").orElse("1.0.0").get().removePrefix("v")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // Retain only the app's supported UI locales to reduce packaged resources.
-        resourceConfigurations += listOf("en", "am")
+        // Locale filtering is configured through the current Android resources DSL.
     }
     // Ship device-specific ARM APKs; no universal APK is generated.
     splits {
@@ -35,8 +34,13 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+    androidResources { localeFilters += listOf("en", "am") }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
-    kotlinOptions { jvmTarget = "17" }
+}
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
     buildFeatures { compose = true; buildConfig = true }
 }
 dependencies {
