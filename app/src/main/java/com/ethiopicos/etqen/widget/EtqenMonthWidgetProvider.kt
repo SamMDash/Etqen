@@ -32,6 +32,7 @@ class EtqenMonthWidgetProvider : EtqenWidgetProvider() {
     private fun updateWidgets(context: Context, manager: AppWidgetManager, ids: IntArray) {
         val today = EtCalendar.today()
         val prefs = context.getSharedPreferences("etqen", Context.MODE_PRIVATE)
+        val dark = prefs.getBoolean("dark", false)
         val lang = if (prefs.getString("lang", "AM") == "EN") Lang.EN else Lang.AM
         val pending = PendingIntent.getActivity(
             context, 11, Intent(context, MainActivity::class.java),
@@ -86,7 +87,11 @@ class EtqenMonthWidgetProvider : EtqenWidgetProvider() {
                         setTextColor(viewId, WidgetAppearance.primaryTextColor(context))
                         setTextViewTextSize(viewId, TypedValue.COMPLEX_UNIT_SP, 15f)
                         if (valid && day == today.day) {
-                            setInt(viewId, "setBackgroundResource", R.drawable.etqen_widget_today_cell)
+                            setInt(
+                                viewId,
+                                "setBackgroundResource",
+                                if (dark) R.drawable.etqen_widget_today_cell_dark else R.drawable.etqen_widget_today_cell
+                            )
                             setTextColor(viewId, WidgetAppearance.primaryTextColor(context))
                         }
                     }
