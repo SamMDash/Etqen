@@ -479,30 +479,53 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
     }
 
     Column(modifier.fillMaxSize().padding(start=16.dp,end=16.dp,top=88.dp,bottom=108.dp)) {
-        GlassPanel(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp),dark=MaterialTheme.colorScheme.background.red < .1f) {
-            Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.padding(horizontal=8.dp,vertical=4.dp)) {
-                IconButton(onClick={ scope.launch { pagerState.animateScrollToPage((pagerState.currentPage - 1).coerceAtLeast(0)) } }) {
+        GlassPanel(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(26.dp),dark=MaterialTheme.colorScheme.background.red < .1f) {
+            Row(
+                verticalAlignment=Alignment.CenterVertically,
+                modifier=Modifier.padding(horizontal=10.dp,vertical=7.dp)
+            ) {
+                IconButton(
+                    onClick={ scope.launch { pagerState.animateScrollToPage((pagerState.currentPage - 1).coerceAtLeast(0)) } },
+                    modifier=Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.72f))
+                ) {
                     Icon(Icons.Default.ChevronLeft,if(am)"ያለፈው ወር" else "Previous month")
                 }
-                Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally) {
-                    Text(EtCalendar.month(visibleMonth,lang),fontSize=22.sp,fontWeight=FontWeight.Bold)
-                    Text(visibleMonth.year.toString() + " E.C.",color=Muted,fontSize=12.sp)
+                Column(
+                    Modifier.weight(1f).clickable {
+                        scope.launch { pagerState.animateScrollToPage(CALENDAR_INITIAL_PAGE) }
+                    }.padding(vertical=3.dp),
+                    horizontalAlignment=Alignment.CenterHorizontally
+                ) {
+                    Text(EtCalendar.month(visibleMonth,lang),fontSize=21.sp,fontWeight=FontWeight.Bold,letterSpacing=(-.35).sp)
+                    Text(visibleMonth.year.toString() + (if(am) " ዓ.ም." else " E.C."),color=Muted,fontSize=11.sp,fontWeight=FontWeight.Medium)
                 }
-                IconButton(onClick={ scope.launch { pagerState.animateScrollToPage((pagerState.currentPage + 1).coerceAtMost(2000)) } }) {
+                IconButton(
+                    onClick={ scope.launch { pagerState.animateScrollToPage((pagerState.currentPage + 1).coerceAtMost(2000)) } },
+                    modifier=Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.72f))
+                ) {
                     Icon(Icons.Default.ChevronRight,if(am)"ቀጣይ ወር" else "Next month")
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(vertical=5.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-            Text(if(am)"ዛሬ" else "Today",color=MaterialTheme.colorScheme.primary,fontSize=12.sp,fontWeight=FontWeight.SemiBold,
-                modifier=Modifier.clickable { scope.launch { pagerState.animateScrollToPage(CALENDAR_INITIAL_PAGE) }; selected=today }.padding(8.dp))
-            TextButton(onClick={ plannerReference=selected ?: today; showAppointmentPlanner=true }) {
-                Text(if(am)"ቀጠሮ ያቅዱ" else "Plan appointment")
+        Row(
+            Modifier.fillMaxWidth().padding(top=5.dp,bottom=4.dp),
+            horizontalArrangement=Arrangement.spacedBy(7.dp),
+            verticalAlignment=Alignment.CenterVertically
+        ) {
+            TextButton(
+                onClick={ scope.launch { pagerState.animateScrollToPage(CALENDAR_INITIAL_PAGE) }; selected=today },
+                modifier=Modifier.weight(1f)
+            ) { Text(if(am)"ዛሬ" else "Today",fontWeight=FontWeight.SemiBold) }
+            FilledTonalButton(
+                onClick={ plannerReference=selected ?: today; showAppointmentPlanner=true },
+                contentPadding=PaddingValues(horizontal=12.dp,vertical=8.dp)
+            ) {
+                Text(if(am)"ቀጠሮ ያቅዱ" else "Plan",fontSize=12.sp)
             }
             if (appointments.isNotEmpty()) {
-                TextButton(onClick = {
-                    createCard(appointments)
-                }) { Text(if(am) "የቀጠሮ ዝርዝር ካርድ" else "Schedule card") }
+                TextButton(onClick={ createCard(appointments) },contentPadding=PaddingValues(horizontal=7.dp)) {
+                    Text(if(am)"የቀጠሮ ካርድ" else "Schedule",fontSize=11.sp)
+                }
             }
         }
 
@@ -529,13 +552,27 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
             val cellCount = ((firstWeekday + monthDays + 6) / 7) * 7
 
             Column(Modifier.fillMaxSize().graphicsLayer { scaleX = pageMotion; scaleY = pageMotion; alpha = pageFade }) {
-                Row(Modifier.fillMaxWidth().padding(vertical=7.dp)) {
-                    (if(am)EtCalendar.daysAm else EtCalendar.daysEn).forEach {
-                        Text(it,Modifier.weight(1f),textAlign=TextAlign.Center,fontSize=11.sp,color=Muted,fontWeight=FontWeight.Medium)
+                Row(
+                    Modifier.fillMaxWidth().height(32.dp).padding(bottom=5.dp),
+                    verticalAlignment=Alignment.CenterVertically
+                ) {
+                    (if(am)EtCalendar.daysAm else EtCalendar.daysEn).forEach { weekday ->
+                        Box(Modifier.weight(1f),contentAlignment=Alignment.Center) {
+                            Text(
+                                weekday,
+                                textAlign=TextAlign.Center,
+                                fontSize=10.sp,
+                                letterSpacing=.15.sp,
+                                color=Muted,
+                                fontWeight=FontWeight.SemiBold,
+                                maxLines=1
+                            )
+                        }
                     }
                 }
+                HorizontalDivider(color=MaterialTheme.colorScheme.outline.copy(alpha=.18f))
                 (0 until cellCount step 7).forEach { rowStart ->
-                    Row(Modifier.fillMaxWidth().height(46.dp)) {
+                    Row(Modifier.fillMaxWidth().height(49.dp)) {
                         (rowStart until rowStart + 7).forEach { index ->
                             val day = index - firstWeekday + 1
                             Box(Modifier.weight(1f).fillMaxHeight().padding(2.dp),contentAlignment=Alignment.Center) {
@@ -545,21 +582,21 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                                     val isSelected = selected == date
                                     val isTemporary = date in temporaryMarks
                                     val events = calendarEvents(date)
-                                    val cellShape = RoundedCornerShape(13.dp)
+                                    val cellShape = RoundedCornerShape(15.dp)
                                     val cellFill by animateColorAsState(
                                         targetValue = when {
                                             isTemporary -> Color(0xFF8A55B5)
                                             isToday -> Forest
-                                            isSelected -> if (MaterialTheme.colorScheme.background.red < .1f) Color(0xFF343B50) else Color(0xFFE4E9F0)
+                                            isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = if (MaterialTheme.colorScheme.background.red < .1f) .22f else .10f)
                                             else -> Color.Transparent
                                         },
-                                        animationSpec = androidx.compose.animation.core.spring(dampingRatio = .78f, stiffness = 500f),
+                                        animationSpec = spring(dampingRatio = .78f, stiffness = 500f),
                                         label = "calendar-day-fill"
                                     )
                                     val cellEdge = when {
                                         isTemporary -> Color(0xFFB78AD5)
-                                        isToday -> Color(0xFF9AC9AE)
-                                        isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = .42f)
+                                        isToday -> Color.White.copy(alpha=.78f)
+                                        isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = .52f)
                                         else -> Color.Transparent
                                     }
                                     val dayTextColor = when {
@@ -581,24 +618,30 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                                             .clip(cellShape)
                                             .background(cellFill)
                                             .border(1.dp, cellEdge, cellShape)
-                                            .clickable(interactionSource = cellInteraction, indication = null) { selected = date }
+                                            .clickable(
+                                                interactionSource=cellInteraction,
+                                                indication=null,
+                                                onClickLabel=EtCalendar.format(date,lang)
+                                            ) { selected = date }
                                             .padding(vertical = 3.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.Center
                                     ) {
                                         Text(
                                             day.toString(),
-                                            fontSize = 16.sp,
+                                            fontSize = 15.sp,
+                                            lineHeight = 17.sp,
                                             fontWeight = if (isToday || isSelected || isTemporary) FontWeight.Bold else FontWeight.Medium,
                                             color = dayTextColor
                                         )
                                         Row(
-                                            Modifier.padding(top = 3.dp),
+                                            Modifier.height(7.dp).padding(top=2.dp),
                                             horizontalArrangement = Arrangement.spacedBy(3.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            if (events.isNotEmpty()) Box(Modifier.size(5.dp).background(if (isToday || isTemporary) Color.White else Color(0xFFB88732), CircleShape))
-                                            if (appointments.any { it.targetDate == date }) Box(Modifier.size(5.dp).background(if (isToday || isTemporary) Color(0xFFE8D5FF) else Color(0xFF8A55B5), CircleShape))
+                                            if (events.isNotEmpty()) Box(Modifier.size(4.dp).background(if (isToday || isTemporary) Color.White else Color(0xFFB88732), CircleShape))
+                                            if (appointments.any { it.targetDate == date }) Box(Modifier.size(4.dp).background(if (isToday || isTemporary) Color(0xFFE8D5FF) else Color(0xFF8A55B5), CircleShape))
+                                            if (isTemporary && events.isEmpty() && appointments.none { it.targetDate == date }) Box(Modifier.size(4.dp).background(Color.White.copy(alpha=.9f),CircleShape))
                                         }
                                     }
                                 }
@@ -609,10 +652,23 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
             }
         }
 
-        Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.fillMaxWidth().padding(top=8.dp)) {
-            Box(Modifier.size(7.dp).background(MaterialTheme.colorScheme.primary,CircleShape));Text(if(am)" ዛሬ" else " Today",fontSize=10.sp,color=Muted)
-            Spacer(Modifier.width(12.dp));Box(Modifier.size(7.dp).background(Color(0xFFB88732),CircleShape));Text(if(am)" በዓል" else " Feast",fontSize=10.sp,color=Muted)
-            Spacer(Modifier.width(12.dp));Box(Modifier.size(7.dp).background(Color(0xFF8A55B5),CircleShape));Text(if(am)" ቀጠሮ" else " Appointment",fontSize=10.sp,color=Muted)
+        Row(
+            verticalAlignment=Alignment.CenterVertically,
+            modifier=Modifier.fillMaxWidth().padding(top=9.dp,bottom=2.dp),
+            horizontalArrangement=Arrangement.spacedBy(12.dp)
+        ) {
+            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                Box(Modifier.size(7.dp).background(Forest,CircleShape))
+                Text(if(am)"ዛሬ" else "Today",fontSize=10.sp,color=Muted)
+            }
+            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                Box(Modifier.size(7.dp).background(Color(0xFFB88732),CircleShape))
+                Text(if(am)"በዓል" else "Feast",fontSize=10.sp,color=Muted)
+            }
+            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                Box(Modifier.size(7.dp).background(Color(0xFF8A55B5),CircleShape))
+                Text(if(am)"ቀጠሮ" else "Appointment",fontSize=10.sp,color=Muted)
+            }
         }
         if (temporaryMarks.isNotEmpty()) {
             Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.fillMaxWidth()) {
@@ -625,17 +681,66 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
         }
         val monthAppointments = appointments.filter { it.targetDate.year==visibleMonth.year && it.targetDate.month==visibleMonth.month }
         if(monthEvents.isNotEmpty()) {
-            Text(if(am)"በዚህ ወር የሚከበሩ በዓላት" else "THIS MONTH",fontWeight=FontWeight.SemiBold,fontSize=13.sp,modifier=Modifier.padding(top=10.dp,bottom=4.dp))
-            monthEvents.forEach { (day,event) ->
-                Text(day.toString() + " • " + (if(am)event.titleAm else event.titleEn),fontSize=12.sp,color=MaterialTheme.colorScheme.onSurface,
-                    modifier=Modifier.fillMaxWidth().clickable { selected=EtDate(visibleMonth.year,visibleMonth.month,day) }.padding(vertical=3.dp))
+            Text(
+                if(am)"በዚህ ወር የሚከበሩ በዓላት" else "FEASTS THIS MONTH",
+                fontWeight=FontWeight.Bold,fontSize=11.sp,color=Muted,
+                letterSpacing=.7.sp,modifier=Modifier.padding(top=12.dp,bottom=6.dp)
+            )
+            GlassPanel(Modifier.fillMaxWidth(),RoundedCornerShape(20.dp),dark=MaterialTheme.colorScheme.background.red < .1f) {
+                Column(Modifier.fillMaxWidth().padding(horizontal=13.dp,vertical=5.dp)) {
+                    monthEvents.forEachIndexed { index, pair ->
+                        val (day,event)=pair
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp))
+                                .clickable { selected=EtDate(visibleMonth.year,visibleMonth.month,day) }
+                                .padding(vertical=9.dp,horizontal=3.dp),
+                            verticalAlignment=Alignment.CenterVertically,
+                            horizontalArrangement=Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(
+                                Modifier.size(34.dp).clip(RoundedCornerShape(11.dp))
+                                    .background(Color(0xFFB88732).copy(alpha=.13f)),
+                                contentAlignment=Alignment.Center
+                            ) {
+                                Text(day.toString(),fontSize=13.sp,fontWeight=FontWeight.Bold,color=Color(0xFFB88732))
+                            }
+                            Text(if(am)event.titleAm else event.titleEn,fontSize=13.sp,fontWeight=FontWeight.Medium,color=MaterialTheme.colorScheme.onSurface,modifier=Modifier.weight(1f))
+                            Icon(Icons.Default.ChevronRight,null,tint=Muted,modifier=Modifier.size(17.dp))
+                        }
+                        if(index != monthEvents.lastIndex) HorizontalDivider(color=MaterialTheme.colorScheme.outline.copy(alpha=.14f))
+                    }
+                }
             }
         }
         if(monthAppointments.isNotEmpty()) {
-            Text(if(am)"በዚህ ወር ቀጠሮዎች" else "APPOINTMENTS THIS MONTH",fontWeight=FontWeight.SemiBold,fontSize=13.sp,modifier=Modifier.padding(top=10.dp,bottom=4.dp))
-            monthAppointments.sortedBy { it.targetMillis }.forEach { appointment ->
-                Text("${appointment.targetDate.day} • ${appointment.title}",fontSize=12.sp,color=Color(0xFF8A55B5),
-                    modifier=Modifier.fillMaxWidth().clickable { selected=appointment.targetDate }.padding(vertical=3.dp))
+            Text(
+                if(am)"በዚህ ወር ቀጠሮዎች" else "APPOINTMENTS THIS MONTH",
+                fontWeight=FontWeight.Bold,fontSize=11.sp,color=Muted,
+                letterSpacing=.7.sp,modifier=Modifier.padding(top=12.dp,bottom=6.dp)
+            )
+            GlassPanel(Modifier.fillMaxWidth(),RoundedCornerShape(20.dp),dark=MaterialTheme.colorScheme.background.red < .1f) {
+                Column(Modifier.fillMaxWidth().padding(horizontal=13.dp,vertical=5.dp)) {
+                    monthAppointments.sortedBy { it.targetMillis }.forEachIndexed { index, appointment ->
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp))
+                                .clickable { selected=appointment.targetDate }
+                                .padding(vertical=9.dp,horizontal=3.dp),
+                            verticalAlignment=Alignment.CenterVertically,
+                            horizontalArrangement=Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(
+                                Modifier.size(34.dp).clip(RoundedCornerShape(11.dp))
+                                    .background(Color(0xFF8A55B5).copy(alpha=.13f)),
+                                contentAlignment=Alignment.Center
+                            ) {
+                                Text(appointment.targetDate.day.toString(),fontSize=13.sp,fontWeight=FontWeight.Bold,color=Color(0xFF8A55B5))
+                            }
+                            Text(appointment.title,fontSize=13.sp,fontWeight=FontWeight.Medium,color=MaterialTheme.colorScheme.onSurface,modifier=Modifier.weight(1f))
+                            Icon(Icons.Default.ChevronRight,null,tint=Muted,modifier=Modifier.size(17.dp))
+                        }
+                        if(index != monthAppointments.lastIndex) HorizontalDivider(color=MaterialTheme.colorScheme.outline.copy(alpha=.14f))
+                    }
+                }
             }
         }
     }
