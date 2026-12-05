@@ -328,8 +328,8 @@ class MainActivity : ComponentActivity() {
             containerColor = scheme.background,
             topBar={ TopAppBar(
                 modifier = Modifier.liquidGlassChrome(backdrop = chromeBackdrop, dark = dark, shape = RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp), tintAlpha = 0.10f),
-                // Keep the app header visually continuous with the screen background.
-                // The header should not add its own blurred or tinted surface.
+                // The Backdrop renderer supplies the live glass; Material3 must stay transparent
+                // so it cannot paint an opaque surface over the sampled page content.
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.Transparent,
                     scrolledContainerColor = Color.Transparent,
