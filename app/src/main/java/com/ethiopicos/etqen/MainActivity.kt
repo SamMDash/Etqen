@@ -20,7 +20,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateDpAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
@@ -533,19 +533,52 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                                     val isSelected = selected == date
                                     val isTemporary = date in temporaryMarks
                                     val events = calendarEvents(date)
-                                    Surface(
-                                        onClick={selected=date},
-                                        shape=RoundedCornerShape(12.dp),
-                                        color=when { isTemporary -> Color(0xFF8A55B5); isSelected -> MaterialTheme.colorScheme.secondaryContainer; isToday -> Forest; else -> Color.Transparent },
-                                        modifier=Modifier.fillMaxSize()
+                                    val cellShape = RoundedCornerShape(13.dp)
+                                    val cellFill by animateColorAsState(
+                                        targetValue = when {
+                                            isTemporary -> Color(0xFF8A55B5)
+                                            isToday -> Forest
+                                            isSelected -> if (MaterialTheme.colorScheme.background.red < .1f) Color(0xFF345B48) else Color(0xFFDCECE2)
+                                            else -> Color.Transparent
+                                        },
+                                        animationSpec = androidx.compose.animation.core.spring(dampingRatio = .78f, stiffness = 500f),
+                                        label = "calendar-day-fill"
+                                    )
+                                    val cellEdge = when {
+                                        isTemporary -> Color(0xFFB78AD5)
+                                        isToday -> Color(0xFF9AC9AE)
+                                        isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = .42f)
+                                        else -> Color.Transparent
+                                    }
+                                    val dayTextColor = when {
+                                        isToday || isTemporary -> Color.White
+                                        isSelected -> MaterialTheme.colorScheme.primary
+                                        else -> MaterialTheme.colorScheme.onSurface
+                                    }
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .clip(cellShape)
+                                            .background(cellFill)
+                                            .border(1.dp, cellEdge, cellShape)
+                                            .clickable { selected = date }
+                                            .padding(vertical = 3.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
                                     ) {
-                                        Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-                                            Text(day.toString(),fontSize=16.sp,fontWeight=if(isToday||isSelected||isTemporary)FontWeight.Bold else FontWeight.Normal,
-                                                color=if(isToday||isTemporary)Color.White else MaterialTheme.colorScheme.onSurface)
-                                            Row(Modifier.padding(top=2.dp),horizontalArrangement=Arrangement.spacedBy(3.dp),verticalAlignment=Alignment.CenterVertically) {
-                                                if(events.isNotEmpty()) Box(Modifier.size(5.dp).background(if(isToday)Color.White else Color(0xFFB88732),CircleShape))
-                                                if(appointments.any { it.targetDate == date }) Box(Modifier.size(5.dp).background(if(isToday)Color(0xFFE8D5FF) else Color(0xFF8A55B5),CircleShape))
-                                            }
+                                        Text(
+                                            day.toString(),
+                                            fontSize = 16.sp,
+                                            fontWeight = if (isToday || isSelected || isTemporary) FontWeight.Bold else FontWeight.Medium,
+                                            color = dayTextColor
+                                        )
+                                        Row(
+                                            Modifier.padding(top = 3.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            if (events.isNotEmpty()) Box(Modifier.size(5.dp).background(if (isToday || isTemporary) Color.White else Color(0xFFB88732), CircleShape))
+                                            if (appointments.any { it.targetDate == date }) Box(Modifier.size(5.dp).background(if (isToday || isTemporary) Color(0xFFE8D5FF) else Color(0xFF8A55B5), CircleShape))
                                         }
                                     }
                                 }
@@ -591,7 +624,12 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
         val events = calendarEvents(date)
         val dayAppointments = appointments.filter { it.targetDate == date }
         val isTemporarilyMarked = date in temporaryMarks
-        AlertDialog(onDismissRequest={selected=null},title={Text(EtCalendar.format(date,lang),fontWeight=FontWeight.Bold)},
+        AlertDialog(
+            onDismissRequest = { selected = null },
+            containerColor = if (MaterialTheme.colorScheme.background.red < .1f) Color(0xFF1B3026).copy(alpha = .98f) else Color(0xFFF5FBF7).copy(alpha = .98f),
+            titleContentColor = MaterialTheme.colorScheme.onSurface,
+            textContentColor = MaterialTheme.colorScheme.onSurface,
+            title={Text(EtCalendar.format(date,lang),fontWeight=FontWeight.Bold)},
             text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 Text(SimpleDateFormat("EEEE, d MMMM yyyy",Locale.getDefault()).format(EtCalendar.to(date)),color=Muted,fontSize=13.sp)
                 if(events.isEmpty() && dayAppointments.isEmpty() && !isTemporarilyMarked) Text(if(am)"በዚህ ቀን ቋሚ በዓል ወይም ቀጠሮ አልተመዘገበም።" else "No holiday or appointment is saved for this date.",fontSize=13.sp)
