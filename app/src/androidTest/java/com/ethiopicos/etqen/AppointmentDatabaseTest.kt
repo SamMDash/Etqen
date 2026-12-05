@@ -53,6 +53,16 @@ class AppointmentDatabaseTest {
     }
 
     @Test
+    fun appointmentReminderPreferencePersistsAndCanBeDisabled() = runBlocking {
+        val dao = database.appointmentDao()
+        dao.upsert(AppointmentEntity("reminder", "Clinic", 100L, 2, null, 300L, 60))
+        assertEquals(60, dao.observeAll().first().single().reminderMinutesBefore)
+
+        dao.upsert(AppointmentEntity("reminder", "Clinic", 100L, 2, null, 300L, null))
+        assertEquals(null, dao.observeAll().first().single().reminderMinutesBefore)
+    }
+
+    @Test
     fun legacyImportInsertStrategyDoesNotOverwriteExistingRows() = runBlocking {
         val dao = database.appointmentDao()
         dao.upsert(AppointmentEntity("existing", "Room value", 1L, 1, null, 2L))
