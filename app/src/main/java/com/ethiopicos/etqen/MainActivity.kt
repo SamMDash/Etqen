@@ -39,6 +39,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
@@ -67,6 +68,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.text.input.KeyboardType
@@ -242,7 +247,7 @@ class MainActivity : ComponentActivity() {
                 modifier = Modifier.hazeEffect(state = hazeState, style = hazeStyle),
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent),
                 title={ Column { Text("Etqen",fontWeight=FontWeight.Bold,fontSize=22.sp,letterSpacing=(-.4).sp); Text(if(lang==Lang.AM)"የኢትዮጵያ ቀን መቁጠሪያ" else "ETHIOPIAN CALENDAR",fontSize=10.sp,color=Muted,letterSpacing=1.1.sp) } },
-                actions={ IconButton(onClick={lang=if(lang==Lang.AM)Lang.EN else Lang.AM;settingsScope.launch { AppPreferences.setLanguage(ctx,lang.name); WidgetAppearance.refreshAll(ctx); CalendarNotification.refresh(ctx) }}){Icon(Icons.Default.Language,"Language")} }
+                actions={ IconButton(onClick={lang=if(lang==Lang.AM)Lang.EN else Lang.AM;settingsScope.launch { AppPreferences.setLanguage(ctx,lang.name); WidgetAppearance.refreshAll(ctx); CalendarNotification.refresh(ctx) }}){Icon(Icons.Default.Language, if (lang == Lang.AM) "ቋንቋ ወደ እንግሊዝኛ ቀይር" else "Switch language to Amharic")} }
             ) },
             bottomBar={ LiquidGlassDock(page=page, onPageSelected={ page=it }, lang=lang, dark=dark, hazeState=hazeState, hazeStyle=hazeStyle) }
         ) { _ ->
@@ -370,11 +375,13 @@ private fun LiquidGlassDock(
                         }
                         .clip(RoundedCornerShape(24.dp))
                         .background(selectedColor)
-                        .clickable(
+                        .selectable(
+                            selected = selected,
                             interactionSource = dockInteraction,
                             indication = null,
-                            onClickLabel = label
-                        ) { onPageSelected(destination) }
+                            role = Role.Tab,
+                            onClick = { onPageSelected(destination) }
+                        )
                         .padding(horizontal = 3.dp, vertical = 5.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
@@ -539,12 +546,12 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
             ) {
                 IconButton(
                     onClick={ scope.launch { pagerState.animateScrollToPage((pagerState.currentPage - 1).coerceAtLeast(0)) } },
-                    modifier=Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.72f))
+                    modifier=Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.72f))
                 ) {
                     Icon(Icons.Default.ChevronLeft,if(am)"ያለፈው ወር" else "Previous month")
                 }
                 Column(
-                    Modifier.weight(1f).clickable {
+                    Modifier.weight(1f).clickable(role = Role.Button) {
                         scope.launch { pagerState.animateScrollToPage(CALENDAR_INITIAL_PAGE) }
                     }.padding(vertical=3.dp),
                     horizontalAlignment=Alignment.CenterHorizontally
@@ -584,7 +591,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
 
         HorizontalPager(
             state = pagerState,
-            modifier = Modifier.fillMaxWidth().height(297.dp),
+            modifier = Modifier.fillMaxWidth().height(326.dp),
             beyondViewportPageCount = 1,
             userScrollEnabled = true,
             pageSpacing = 0.dp,
@@ -603,7 +610,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
             val monthDays = EtDate.monthLength(shownYear,shownMonth)
             val firstWeekday = EtCalendar.firstDay(shownYear,shownMonth)
             val cellCount = ((firstWeekday + monthDays + 6) / 7) * 7
-            val weekHeight = 44.dp
+            val weekHeight = 48.dp
 
             Column(
                 Modifier.fillMaxSize().graphicsLayer { scaleX = pageMotion; scaleY = pageMotion; alpha = pageFade },
@@ -639,6 +646,14 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                                     val isSelected = selected == date
                                     val isTemporary = date in temporaryMarks
                                     val events = calendarEvents(date)
+                                    val hasAppointment = appointments.any { AppointmentCalculator.occursOnDate(it, date) }
+                                    val dateAccessibilityLabel = buildString {
+                                        append(EtCalendar.format(date, lang))
+                                        if (isToday) append(if (am) ", ዛሬ" else ", Today")
+                                        if (isSelected) append(if (am) ", ተመርጧል" else ", selected")
+                                        if (events.isNotEmpty()) append(if (am) ", በዓል አለ" else ", observance")
+                                        if (hasAppointment) append(if (am) ", ቀጠሮ አለ" else ", appointment")
+                                    }
                                     val cellShape = RoundedCornerShape(15.dp)
                                     val cellFill by animateColorAsState(
                                         targetValue = when {
@@ -675,10 +690,15 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                                             .clip(cellShape)
                                             .background(cellFill)
                                             .border(1.dp, cellEdge, cellShape)
+                                            .semantics(mergeDescendants = true) {
+                                                contentDescription = dateAccessibilityLabel
+                                                selected = isSelected
+                                            }
                                             .clickable(
-                                                interactionSource=cellInteraction,
-                                                indication=null,
-                                                onClickLabel=EtCalendar.format(date,lang)
+                                                interactionSource = cellInteraction,
+                                                indication = null,
+                                                onClickLabel = dateAccessibilityLabel,
+                                                role = Role.Button
                                             ) { selected = date }
                                             .padding(vertical = 3.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -697,7 +717,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             if (events.isNotEmpty()) Box(Modifier.size(4.dp).background(if (isToday || isTemporary) Color.White else Color(0xFFB88732), CircleShape))
-                                            if (appointments.any { AppointmentCalculator.occursOnDate(it, date) }) Box(Modifier.size(4.dp).background(if (isToday || isTemporary) Color(0xFFE8D5FF) else Color(0xFF8A55B5), CircleShape))
+                                            if (hasAppointment) Box(Modifier.size(4.dp).background(if (isToday || isTemporary) Color(0xFFE8D5FF) else Color(0xFF8A55B5), CircleShape))
                                             if (isTemporary && events.isEmpty() && appointments.none { it.targetDate == date }) Box(Modifier.size(4.dp).background(Color.White.copy(alpha=.9f),CircleShape))
                                         }
                                     }
