@@ -41,7 +41,7 @@ object AppointmentReminders {
         if (leadMinutes !in setOf(0, 15, 60, 1440)) return
 
         val zone = TimeZone.getTimeZone("Africa/Addis_Ababa")
-        val occurrenceMillis = AppointmentCalculator.nextOccurrence(appointment, System.currentTimeMillis())
+        val occurrenceMillis = AppointmentCalculator.nextOccurrence(appointment, System.currentTimeMillis() + leadMinutes * 60_000L)
             ?: appointment.targetMillis
         val triggerAt = Calendar.getInstance(zone).apply {
             timeInMillis = occurrenceMillis
