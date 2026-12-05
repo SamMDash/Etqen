@@ -1,0 +1,70 @@
+package com.ethiopicos.etqen
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.platform.app.InstrumentationRegistry
+import com.ethiopicos.etqen.data.appointment.AppointmentEntity
+import com.ethiopicos.etqen.data.appointment.EtqenDatabase
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+class AppointmentDatabaseTest {
+    private lateinit var database: EtqenDatabase
+
+    @Before
+    fun createDatabase() {
+        val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
+        database = Room.inMemoryDatabaseBuilder(context, EtqenDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+    }
+
+    @After
+    fun closeDatabase() {
+        database.close()
+    }
+
+    @Test
+    fun insertsObservesAndOrdersAppointments() = runBlocking {
+        val dao = database.appointmentDao()
+        dao.upsert(AppointmentEntity("later", "Later", 100L, 4, null, 500L))
+        dao.upsert(AppointmentEntity("sooner", "Sooner", 100L, 2, 3, 300L))
+
+        val appointments = dao.observeAll().first()
+        assertEquals(listOf("sooner", "later"), appointments.map { it.id })
+        assertEquals("Sooner", appointments.first().title)
+    }
+
+    @Test
+    fun upsertReplacesAnExistingAppointmentAndDeleteRemovesIt() = runBlocking {
+        val dao = database.appointmentDao()
+        dao.upsert(AppointmentEntity("one", "Original", 100L, 2, null, 300L))
+        dao.upsert(AppointmentEntity("one", "Updated", 100L, 3, 5, 400L))
+
+        assertEquals(1, dao.count())
+        assertEquals("Updated", dao.observeAll().first().single().title)
+        dao.deleteById("one")
+        assertTrue(dao.observeAll().first().isEmpty())
+    }
+
+    @Test
+    fun legacyImportInsertStrategyDoesNotOverwriteExistingRows() = runBlocking {
+        val dao = database.appointmentDao()
+        dao.upsert(AppointmentEntity("existing", "Room value", 1L, 1, null, 2L))
+        dao.insertAll(
+            listOf(
+                AppointmentEntity("existing", "Legacy value", 1L, 1, null, 2L),
+                AppointmentEntity("legacy", "Imported", 1L, 2, null, 3L)
+            )
+        )
+
+        val rows = dao.observeAll().first().associateBy { it.id }
+        assertEquals("Room value", rows.getValue("existing").title)
+        assertEquals("Imported", rows.getValue("legacy").title)
+    }
+}
