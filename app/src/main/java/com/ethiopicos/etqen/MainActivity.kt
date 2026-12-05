@@ -344,7 +344,9 @@ class MainActivity : ComponentActivity() {
         ) { _ ->
             val glowA = if (dark) Color(0xFF626D85).copy(alpha = .20f) else Color(0xFFC9D2E0).copy(alpha = .76f)
             val glowB = if (dark) Color(0xFF555D70).copy(alpha = .16f) else Color(0xFFE2E6ED).copy(alpha = .90f)
-            Box(Modifier.fillMaxSize()) {
+            // The chrome recorder encloses both the live page and its background so
+            // the top bar and dock sample the exact pixels moving beneath them.
+            Box(Modifier.fillMaxSize().layerBackdrop(chromeBackdrop)) {
                 Box(
                     Modifier
                         .fillMaxSize()
@@ -367,13 +369,11 @@ class MainActivity : ComponentActivity() {
                 }
                 CompositionLocalProvider(LocalGlassBackdrop provides panelBackdrop) {
                     val pageModifier = Modifier.fillMaxSize().liquidGlassScrollTracking(glassMotion)
-                    Box(Modifier.fillMaxSize().layerBackdrop(chromeBackdrop)) {
-                        when(page) {
-                            Page.TODAY -> Today(lang,pageModifier,dateRefreshToken)
-                            Page.CALENDAR -> CalendarPage(lang,pageModifier,dateRefreshToken,temporaryDateMarks,{temporaryDateMarks=it})
-                            Page.CONVERT -> Converter(lang,pageModifier)
-                            Page.SETTINGS -> SettingsPage(lang,dark,{dark=it;settingsScope.launch { AppPreferences.setDark(ctx,it); WidgetAppearance.refreshAll(ctx) }},calendarNotificationEnabled,onCalendarNotificationChange,observanceRemindersEnabled,onObservanceRemindersChange,widgetOpacity,{ value -> widgetOpacity=value; settingsScope.launch { AppPreferences.setWidgetOpacity(ctx,value); WidgetAppearance.refreshAll(ctx) } },exportBackup,importBackup,pendingBackupImport,restoreBackup,{ pendingBackupImport=null },pageModifier)
-                        }
+                    when(page) {
+                        Page.TODAY -> Today(lang,pageModifier,dateRefreshToken)
+                        Page.CALENDAR -> CalendarPage(lang,pageModifier,dateRefreshToken,temporaryDateMarks,{temporaryDateMarks=it})
+                        Page.CONVERT -> Converter(lang,pageModifier)
+                        Page.SETTINGS -> SettingsPage(lang,dark,{dark=it;settingsScope.launch { AppPreferences.setDark(ctx,it); WidgetAppearance.refreshAll(ctx) }},calendarNotificationEnabled,onCalendarNotificationChange,observanceRemindersEnabled,onObservanceRemindersChange,widgetOpacity,{ value -> widgetOpacity=value; settingsScope.launch { AppPreferences.setWidgetOpacity(ctx,value); WidgetAppearance.refreshAll(ctx) } },exportBackup,importBackup,pendingBackupImport,restoreBackup,{ pendingBackupImport=null },pageModifier)
                     }
                 }
             }
