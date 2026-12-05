@@ -9,6 +9,8 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.withTransaction
@@ -29,7 +31,8 @@ data class AppointmentEntity(
     val referenceMillis: Long,
     val weeks: Int,
     val weekday: Int?,
-    val targetMillis: Long
+    val targetMillis: Long,
+    val reminderMinutesBefore: Int?
 )
 
 @Dao
@@ -50,11 +53,17 @@ interface AppointmentDao {
     suspend fun count(): Int
 }
 
-@Database(entities = [AppointmentEntity::class], version = 1, exportSchema = false)
+@Database(entities = [AppointmentEntity::class], version = 2, exportSchema = false)
 abstract class EtqenDatabase : RoomDatabase() {
     abstract fun appointmentDao(): AppointmentDao
 
     companion object {
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE appointments ADD COLUMN reminderMinutesBefore INTEGER")
+            }
+        }
+
         @Volatile private var instance: EtqenDatabase? = null
 
         fun get(context: Context): EtqenDatabase = instance ?: synchronized(this) {
@@ -62,7 +71,7 @@ abstract class EtqenDatabase : RoomDatabase() {
                 context.applicationContext,
                 EtqenDatabase::class.java,
                 "etqen.db"
-            ).build().also { instance = it }
+            ).addMigrations(MIGRATION_1_2).build().also { instance = it }
         }
     }
 }
@@ -82,6 +91,7 @@ class AppointmentRepository(context: Context) {
         require(appointment.title.length <= 120) { "Appointment title is too long" }
         require(appointment.weeks in 0..104) { "Weeks must be between 0 and 104" }
         require(appointment.weekday == null || appointment.weekday in 1..7) { "Invalid weekday" }
+        require(appointment.reminderMinutesBefore == null || appointment.reminderMinutesBefore in setOf(0, 15, 60, 1440)) { "Invalid reminder interval" }
         dao.upsert(appointment.toEntity())
     }
 
@@ -138,7 +148,8 @@ private fun PlannedAppointment.toEntity() = AppointmentEntity(
     referenceMillis = referenceMillis,
     weeks = weeks,
     weekday = weekday,
-    targetMillis = targetMillis
+    targetMillis = targetMillis,
+    reminderMinutesBefore = reminderMinutesBefore
 )
 
 private fun AppointmentEntity.toModel() = PlannedAppointment(
@@ -147,5 +158,6 @@ private fun AppointmentEntity.toModel() = PlannedAppointment(
     referenceMillis = referenceMillis,
     weeks = weeks,
     weekday = weekday,
-    targetMillis = targetMillis
+    targetMillis = targetMillis,
+    reminderMinutesBefore = reminderMinutesBefore
 )
