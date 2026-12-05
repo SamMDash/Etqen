@@ -127,8 +127,8 @@ internal fun LiquidGlassSurface(
             .drawWithCache {
                 val radius = CornerRadius(28.dp.toPx(), 28.dp.toPx())
                 val point = Offset(
-                    (motion?.touchX ?: .28f) * size.width,
-                    (motion?.touchY ?: .16f) * size.height
+                    touchX * size.width,
+                    touchY * size.height
                 )
                 val pulse = motion?.scrollPulse ?: 0f
                 val pressed = panelPressed
