@@ -54,47 +54,6 @@ data class PlannedAppointment(
     val targetDate: EtDate get() = EtCalendar.from(Date(targetMillis))
 }
 
-object AppointmentStore {
-    private const val PREF_KEY = "planned_appointments"
-
-    fun load(context: Context): List<PlannedAppointment> {
-        val raw = context.getSharedPreferences("etqen", Context.MODE_PRIVATE)
-            .getString(PREF_KEY, "[]") ?: "[]"
-        return try {
-            val array = JSONArray(raw)
-            (0 until array.length()).mapNotNull { index ->
-                val item = array.optJSONObject(index) ?: return@mapNotNull null
-                PlannedAppointment(
-                    id = item.getString("id"),
-                    title = item.getString("title"),
-                    referenceMillis = item.getLong("referenceMillis"),
-                    weeks = item.getInt("weeks"),
-                    weekday = if (item.isNull("weekday")) null else item.getInt("weekday"),
-                    targetMillis = item.getLong("targetMillis")
-                )
-            }
-        } catch (_: Exception) {
-            emptyList()
-        }
-    }
-
-    fun save(context: Context, appointments: List<PlannedAppointment>) {
-        val array = JSONArray()
-        appointments.forEach { appointment ->
-            array.put(JSONObject().apply {
-                put("id", appointment.id)
-                put("title", appointment.title)
-                put("referenceMillis", appointment.referenceMillis)
-                put("weeks", appointment.weeks)
-                put("weekday", appointment.weekday ?: JSONObject.NULL)
-                put("targetMillis", appointment.targetMillis)
-            })
-        }
-        context.getSharedPreferences("etqen", Context.MODE_PRIVATE)
-            .edit().putString(PREF_KEY, array.toString()).apply()
-    }
-}
-
 object AppointmentCalculator {
     fun calculate(reference: EtDate, weeks: Int, weekday: Int?): Date {
         require(weeks in 0..104) { "Weeks must be between 0 and 104" }
