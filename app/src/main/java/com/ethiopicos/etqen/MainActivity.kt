@@ -313,11 +313,10 @@ class MainActivity : ComponentActivity() {
         onBackground=EtqenPalette.lightText, outline=EtqenPalette.lightOutline
     )
     val hazeState = remember { HazeState() }
-    val glassHazeState = remember { HazeState() }
     val glassMotion = remember { LiquidGlassMotion() }
     MaterialTheme(colorScheme=scheme) {
-      val hazeStyle = HazeMaterials.ultraThin(containerColor = scheme.surface)
-      val glassHazeStyle = HazeMaterials.ultraThin(containerColor = scheme.surface)
+      // Transparent tint is essential: opaque theme surfaces turn blur effects into solid cards.
+      val hazeStyle = HazeMaterials.ultraThin(containerColor = Color.Transparent)
       SideEffect {
         (ctx as? Activity)?.window?.let { window ->
             window.statusBarColor = scheme.background.toArgb()
@@ -358,7 +357,6 @@ class MainActivity : ComponentActivity() {
                     Modifier
                         .fillMaxSize()
                         .background(scheme.background)
-                        .hazeSource(state = glassHazeState)
                 ) {
                     Box(
                         Modifier
@@ -375,8 +373,8 @@ class MainActivity : ComponentActivity() {
                     )
                 }
                 CompositionLocalProvider(
-                    LocalGlassHazeState provides glassHazeState,
-                    LocalGlassHazeStyle provides glassHazeStyle
+                    LocalGlassHazeState provides hazeState,
+                    LocalGlassHazeStyle provides hazeStyle
                 ) {
                     val pageModifier = Modifier.fillMaxSize().hazeSource(state = hazeState).liquidGlassScrollTracking(glassMotion)
                     when(page) {
