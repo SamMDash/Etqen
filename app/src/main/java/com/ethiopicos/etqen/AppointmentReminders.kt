@@ -14,6 +14,7 @@ import android.os.Build
 import com.ethiopicos.etqen.data.appointment.AppointmentRepository
 import com.ethiopicos.etqen.core.calendar.EtCalendar
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.TimeZone
 
@@ -35,6 +36,7 @@ object AppointmentReminders {
 
     fun schedule(context: Context, appointment: PlannedAppointment) {
         cancel(context, appointment.id)
+        if (appointment.completed) return
         val leadMinutes = appointment.reminderMinutesBefore ?: return
         if (leadMinutes !in setOf(0, 15, 60, 1440)) return
 
@@ -56,6 +58,7 @@ object AppointmentReminders {
             putExtra("appointment_id", appointment.id)
             putExtra("appointment_title", appointment.title)
             putExtra("appointment_target", occurrenceMillis)
+            putExtra("appointment_time", appointment.timeMinutes ?: -1)
         }
         val pending = PendingIntent.getBroadcast(
             context,
@@ -117,10 +120,12 @@ object AppointmentReminders {
             java.util.Locale.ROOT,
             date.get(Calendar.YEAR), date.get(Calendar.MONTH) + 1, date.get(Calendar.DAY_OF_MONTH)
         )
+        val timeText = intent.getIntExtra("appointment_time", -1).takeIf { it >= 0 }
+            ?.let { "%02d:%02d".format(it / 60, it % 60) }
         val contentText = if (lang == com.ethiopicos.etqen.core.localization.Lang.EN) {
-            "Upcoming appointment • $dayText ($gregorian)"
+            "Upcoming appointment • $dayText ($gregorian)" + (timeText?.let { " • $it" } ?: "")
         } else {
-            "ቀጠሮ • $dayText ($gregorian)"
+            "ቀጠሮ • $dayText ($gregorian)" + (timeText?.let { " • $it" } ?: "")
         }
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (manager.getNotificationChannel(CHANNEL_ID) == null) {
@@ -141,9 +146,11 @@ object AppointmentReminders {
         val notification = Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_etqen)
             .setContentTitle(title)
-            .setContentText("Appointment today • $dayText")
-            .setStyle(Notification.BigTextStyle().bigText("$title\n$dayText"))
+            .setContentText(contentText)
+            .setStyle(Notification.BigTextStyle().bigText("$title\n$contentText"))
             .setContentIntent(openApp)
+            .addAction(Notification.Action.Builder(0, if (lang == com.ethiopicos.etqen.core.localization.Lang.EN) "Snooze 10 min" else "10 ደቂቃ አሳርፍ", actionPendingIntent(context, id, ACTION_SNOOZE, intent)).build())
+            .addAction(Notification.Action.Builder(0, if (lang == com.ethiopicos.etqen.core.localization.Lang.EN) "Mark done" else "ተጠናቋል", actionPendingIntent(context, id, ACTION_COMPLETE, intent)).build())
             .setAutoCancel(true)
             .build()
         manager.notify(id.hashCode() and 0x7fffffff, notification)
