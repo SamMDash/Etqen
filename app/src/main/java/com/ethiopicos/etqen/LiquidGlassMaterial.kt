@@ -34,12 +34,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.IntSize
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.hazeEffect
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 /**
@@ -116,7 +117,6 @@ internal fun LiquidGlassSurface(
         animationSpec = spring(dampingRatio = .58f, stiffness = 620f),
         label = "liquid-glass-press"
     )
-    var panelSize by remember { mutableStateOf(IntSize.Zero) }
     val base = if (dark) Color(0xFF242A36) else Color(0xFFFDFEFF)
     val lower = if (dark) Color(0xFF10141D) else Color(0xFFDDE5F0)
     val edge = if (dark) Color.White else Color(0xFF7890B0)
@@ -215,7 +215,7 @@ private fun Modifier.graphicsLayerCompatScale(scale: Float): Modifier =
     this.then(Modifier.graphicsLayerScale(scale))
 
 private fun Modifier.graphicsLayerScale(scale: Float): Modifier =
-    androidx.compose.ui.graphics.graphicsLayer {
+    graphicsLayer {
         scaleX = scale
         scaleY = scale
     }
