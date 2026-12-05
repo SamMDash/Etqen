@@ -53,6 +53,33 @@ class AppointmentDatabaseTest {
     }
 
     @Test
+    fun timedRecurringAppointmentAndCompletionStatePersist() = runBlocking {
+        val dao = database.appointmentDao()
+        dao.upsert(
+            AppointmentEntity(
+                id = "series",
+                title = "Weekly clinic",
+                referenceMillis = 100L,
+                weeks = 0,
+                weekday = null,
+                targetMillis = 300L,
+                recurrenceIntervalWeeks = 1,
+                completed = false,
+                timeMinutes = 9 * 60,
+                durationMinutes = 45
+            )
+        )
+        val saved = dao.observeAll().first().single()
+        assertEquals(1, saved.recurrenceIntervalWeeks)
+        assertEquals(9 * 60, saved.timeMinutes)
+        assertEquals(45, saved.durationMinutes)
+        assertEquals(false, saved.completed)
+
+        dao.setCompleted("series", true)
+        assertEquals(true, dao.observeAll().first().single().completed)
+    }
+
+    @Test
     fun appointmentReminderPreferencePersistsAndCanBeDisabled() = runBlocking {
         val dao = database.appointmentDao()
         dao.upsert(AppointmentEntity("reminder", "Clinic", 100L, 2, null, 300L, 60))
