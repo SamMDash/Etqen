@@ -76,6 +76,7 @@ object AppointmentCalculator {
 fun AppointmentPlannerDialog(
     lang: Lang,
     initialReferenceDate: EtDate,
+    initialAppointment: PlannedAppointment? = null,
     onDismiss: () -> Unit,
     onTemporaryMark: (EtDate) -> Unit,
     onCardSaved: (Uri) -> Unit,
@@ -83,10 +84,12 @@ fun AppointmentPlannerDialog(
 ) {
     val context = LocalContext.current
     val am = lang == Lang.AM
-    var title by remember { mutableStateOf("") }
-    var weeksText by remember { mutableStateOf("2") }
-    var weekday by remember { mutableStateOf<Int?>(null) }
-    var referenceDate by remember { mutableStateOf(initialReferenceDate) }
+    var title by remember { mutableStateOf(initialAppointment?.title.orEmpty()) }
+    var weeksText by remember { mutableStateOf(initialAppointment?.weeks?.toString() ?: "2") }
+    var weekday by remember { mutableStateOf(initialAppointment?.weekday) }
+    var referenceDate by remember {
+        mutableStateOf(initialAppointment?.let { EtCalendar.from(Date(it.referenceMillis)) } ?: initialReferenceDate)
+    }
     var showReferencePicker by remember { mutableStateOf(false) }
     var weekdayMenuExpanded by remember { mutableStateOf(false) }
     val weekdays = listOf(
@@ -108,7 +111,7 @@ fun AppointmentPlannerDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (am) "ቀጠሮ ያቅዱ" else "Plan an appointment") },
+        title = { Text(if (initialAppointment != null) { if (am) "ቀጠሮን ያስተካክሉ" else "Edit appointment" } else { if (am) "ቀጠሮ ያቅዱ" else "Plan an appointment" }) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -214,7 +217,7 @@ fun AppointmentPlannerDialog(
                         val referenceMillis = EtCalendar.to(referenceDate).time
                         val targetDate = AppointmentCalculator.calculate(referenceDate, parsedWeeks!!, weekday)
                         val appointment = PlannedAppointment(
-                            id = java.util.UUID.randomUUID().toString(),
+                            id = initialAppointment?.id ?: java.util.UUID.randomUUID().toString(),
                             title = title.trim().ifBlank { if (am) "ቀጠሮ" else "Appointment" },
                             referenceMillis = referenceMillis,
                             weeks = parsedWeeks,
@@ -224,7 +227,7 @@ fun AppointmentPlannerDialog(
                         onSaved(appointment)
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text(if (am) "በቋሚነት አስቀምጥ" else "Save permanently") }
+                ) { Text(if (initialAppointment != null) { if (am) "ለውጡን አስቀምጥ" else "Save changes" } else { if (am) "በቋሚነት አስቀምጥ" else "Save permanently" }) }
                 TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
                     Text(if (am) "ሰርዝ" else "Cancel")
                 }
