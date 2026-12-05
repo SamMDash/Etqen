@@ -24,6 +24,10 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 object CalendarNotification {
     private const val CHANNEL_ID = "etqen_daily_calendar"
@@ -125,6 +129,14 @@ class CalendarRefreshReceiver : BroadcastReceiver() {
         CalendarNotification.refresh(context)
         // Rebuild upcoming observance alarms after reboot, date/time, or timezone changes.
         ObservanceReminders.schedule(context)
+        val pendingResult = goAsync()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                AppointmentReminders.scheduleAll(context)
+            } finally {
+                pendingResult.finish()
+            }
+        }
         val manager = AppWidgetManager.getInstance(context)
         refresh(context, manager, EtqenWidgetProvider::class.java)
         refresh(context, manager, com.ethiopicos.etqen.widget.EtqenMinimalWidgetProvider::class.java)
