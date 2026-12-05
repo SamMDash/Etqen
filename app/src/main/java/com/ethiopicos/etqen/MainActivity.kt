@@ -87,12 +87,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.ethiopicos.etqen.widget.WidgetAppearance
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
-import dev.chrisbanes.haze.materials.HazeMaterials
+import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -102,8 +99,7 @@ internal val Forest = EtqenPalette.primary
 internal val Mint = EtqenPalette.lightSurfaceVariant
 internal val Muted = EtqenPalette.muted
 
-private val LocalGlassHazeState = staticCompositionLocalOf<HazeState?> { null }
-private val LocalGlassHazeStyle = staticCompositionLocalOf<HazeStyle?> { null }
+private val LocalGlassBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
 @Composable
 internal fun GlassPanel(
@@ -116,8 +112,7 @@ internal fun GlassPanel(
         modifier = modifier,
         shape = shape,
         dark = dark,
-        hazeState = LocalGlassHazeState.current,
-        hazeStyle = LocalGlassHazeStyle.current,
+        backdrop = LocalGlassBackdrop.current,
         content = content
     )
 }
@@ -129,7 +124,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { EtqenApp() } }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalHazeMaterialsApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun EtqenApp() {
     val ctx= LocalContext.current
     val prefs= remember { ctx.getSharedPreferences("etqen",0) }
@@ -312,11 +307,10 @@ class MainActivity : ComponentActivity() {
         surfaceVariant=EtqenPalette.lightSurfaceVariant, onSurface=EtqenPalette.lightText,
         onBackground=EtqenPalette.lightText, outline=EtqenPalette.lightOutline
     )
-    val hazeState = remember { HazeState() }
+    val chromeBackdrop = rememberLayerBackdrop()
+    val panelBackdrop = rememberLayerBackdrop()
     val glassMotion = remember { LiquidGlassMotion() }
     MaterialTheme(colorScheme=scheme) {
-      // Transparent tint is essential: opaque theme surfaces turn blur effects into solid cards.
-      val hazeStyle = HazeMaterials.ultraThin(containerColor = Color.Transparent)
       SideEffect {
         (ctx as? Activity)?.window?.let { window ->
             window.statusBarColor = scheme.background.toArgb()
@@ -335,7 +329,7 @@ class MainActivity : ComponentActivity() {
         Scaffold(
             containerColor = scheme.background,
             topBar={ TopAppBar(
-                modifier = Modifier.hazeEffect(state = hazeState, style = hazeStyle).liquidGlassChrome(dark),
+                modifier = Modifier.liquidGlassChrome(backdrop = chromeBackdrop, dark = dark, shape = RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp), tintAlpha = 0.10f),
                 // Keep the app header visually continuous with the screen background.
                 // The header should not add its own blurred or tinted surface.
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -348,7 +342,7 @@ class MainActivity : ComponentActivity() {
                 title={ Column { Text("Etqen",fontWeight=FontWeight.Bold,fontSize=22.sp,letterSpacing=(-.4).sp); Text(if(lang==Lang.AM)"የኢትዮጵያ ቀን መቁጠሪያ" else "ETHIOPIAN CALENDAR",fontSize=10.sp,color=Muted,letterSpacing=1.1.sp) } },
                 actions={ IconButton(onClick={lang=if(lang==Lang.AM)Lang.EN else Lang.AM;settingsScope.launch { AppPreferences.setLanguage(ctx,lang.name); WidgetAppearance.refreshAll(ctx); CalendarNotification.refresh(ctx) }}){Icon(Icons.Default.Language, if (lang == Lang.AM) "ቋንቋ ወደ እንግሊዝኛ ቀይር" else "Switch language to Amharic")} }
             ) },
-            bottomBar={ LiquidGlassDock(page=page, onPageSelected={ page=it }, lang=lang, dark=dark, hazeState=hazeState, hazeStyle=hazeStyle) }
+            bottomBar={ LiquidGlassDock(page=page, onPageSelected={ page=it }, lang=lang, dark=dark, backdrop=chromeBackdrop) }
         ) { _ ->
             val glowA = if (dark) Color(0xFF626D85).copy(alpha = .20f) else Color(0xFFC9D2E0).copy(alpha = .76f)
             val glowB = if (dark) Color(0xFF555D70).copy(alpha = .16f) else Color(0xFFE2E6ED).copy(alpha = .90f)
@@ -356,8 +350,9 @@ class MainActivity : ComponentActivity() {
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .background(scheme.background)
+                        .layerBackdrop(panelBackdrop)
                 ) {
+                    Box(Modifier.fillMaxSize().background(scheme.background))
                     Box(
                         Modifier
                             .offset(x = (-150).dp, y = 110.dp)
@@ -372,16 +367,15 @@ class MainActivity : ComponentActivity() {
                             .background(Brush.radialGradient(listOf(glowB, Color.Transparent)), CircleShape)
                     )
                 }
-                CompositionLocalProvider(
-                    LocalGlassHazeState provides hazeState,
-                    LocalGlassHazeStyle provides hazeStyle
-                ) {
-                    val pageModifier = Modifier.fillMaxSize().hazeSource(state = hazeState).liquidGlassScrollTracking(glassMotion)
-                    when(page) {
-                        Page.TODAY -> Today(lang,pageModifier,dateRefreshToken)
-                        Page.CALENDAR -> CalendarPage(lang,pageModifier,dateRefreshToken,temporaryDateMarks,{temporaryDateMarks=it})
-                        Page.CONVERT -> Converter(lang,pageModifier)
-                        Page.SETTINGS -> SettingsPage(lang,dark,{dark=it;settingsScope.launch { AppPreferences.setDark(ctx,it); WidgetAppearance.refreshAll(ctx) }},calendarNotificationEnabled,onCalendarNotificationChange,observanceRemindersEnabled,onObservanceRemindersChange,widgetOpacity,{ value -> widgetOpacity=value; settingsScope.launch { AppPreferences.setWidgetOpacity(ctx,value); WidgetAppearance.refreshAll(ctx) } },exportBackup,importBackup,pendingBackupImport,restoreBackup,{ pendingBackupImport=null },pageModifier)
+                CompositionLocalProvider(LocalGlassBackdrop provides panelBackdrop) {
+                    val pageModifier = Modifier.fillMaxSize().liquidGlassScrollTracking(glassMotion)
+                    Box(Modifier.fillMaxSize().layerBackdrop(chromeBackdrop)) {
+                        when(page) {
+                            Page.TODAY -> Today(lang,pageModifier,dateRefreshToken)
+                            Page.CALENDAR -> CalendarPage(lang,pageModifier,dateRefreshToken,temporaryDateMarks,{temporaryDateMarks=it})
+                            Page.CONVERT -> Converter(lang,pageModifier)
+                            Page.SETTINGS -> SettingsPage(lang,dark,{dark=it;settingsScope.launch { AppPreferences.setDark(ctx,it); WidgetAppearance.refreshAll(ctx) }},calendarNotificationEnabled,onCalendarNotificationChange,observanceRemindersEnabled,onObservanceRemindersChange,widgetOpacity,{ value -> widgetOpacity=value; settingsScope.launch { AppPreferences.setWidgetOpacity(ctx,value); WidgetAppearance.refreshAll(ctx) } },exportBackup,importBackup,pendingBackupImport,restoreBackup,{ pendingBackupImport=null },pageModifier)
+                        }
                     }
                 }
             }
@@ -396,13 +390,9 @@ private fun LiquidGlassDock(
     onPageSelected: (Page) -> Unit,
     lang: Lang,
     dark: Boolean,
-    hazeState: HazeState,
-    hazeStyle: HazeStyle
+    backdrop: Backdrop
 ) {
     val shape = RoundedCornerShape(EtqenRadii.dock)
-    val dockTop = if (dark) Color(0xFF343B4A).copy(alpha = .30f) else Color.White.copy(alpha = .34f)
-    val dockBottom = if (dark) Color(0xFF171A22).copy(alpha = .38f) else Color(0xFFE8ECF2).copy(alpha = .28f)
-    val edge = if (dark) Color.White.copy(alpha = .28f) else Color.White.copy(alpha = .96f)
     val inactive = if (dark) Color(0xFFADB4C3) else Color(0xFF687386)
     val active = if (dark) Color(0xFFE6ECFF) else Forest
     val items = listOf(
@@ -426,13 +416,7 @@ private fun LiquidGlassDock(
                 .height(76.dp)
                 .shadow(24.dp, shape, clip = false)
                 .clip(shape)
-                .hazeEffect(state = hazeState, style = hazeStyle)
-                .background(Brush.verticalGradient(listOf(dockTop, dockBottom)))
-                .liquidGlassChrome(dark)
-                .border(
-                    BorderStroke(1.dp, Brush.verticalGradient(listOf(edge, edge.copy(alpha = if (dark) .10f else .48f)))),
-                    shape
-                )
+                .liquidGlassChrome(backdrop = backdrop, dark = dark, shape = shape, tintAlpha = 0.12f)
                 .padding(horizontal = 7.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(3.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -441,7 +425,7 @@ private fun LiquidGlassDock(
                 val selected = page == destination
                 val selectedColor by animateColorAsState(
                     targetValue = if (selected) {
-                        if (dark) Color(0xFFB9C8EF).copy(alpha = .30f) else Color.White.copy(alpha = .72f)
+                        if (dark) Color(0xFFB9C8EF).copy(alpha = .13f) else Color.White.copy(alpha = .12f)
                     } else Color.Transparent,
                     animationSpec = spring(dampingRatio = .76f, stiffness = 420f),
                     label = "dock-selection"
@@ -474,6 +458,7 @@ private fun LiquidGlassDock(
                         }
                         .clip(RoundedCornerShape(24.dp))
                         .background(selectedColor)
+                        .then(if (selected) Modifier.liquidGlassChrome(backdrop, dark, RoundedCornerShape(22.dp), 0.08f) else Modifier)
                         .selectable(
                             selected = selected,
                             interactionSource = dockInteraction,
