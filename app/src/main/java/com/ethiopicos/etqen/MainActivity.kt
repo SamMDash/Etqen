@@ -79,6 +79,9 @@ private val Forest = Color(0xFF174B3D)
 private val Mint = Color(0xFFDDEDE5)
 private val Muted = Color(0xFF68766F)
 
+private val LocalGlassHazeState = staticCompositionLocalOf<HazeState?> { null }
+private val LocalGlassHazeStyle = staticCompositionLocalOf<HazeStyle?> { null }
+
 @Composable
 private fun GlassPanel(
     modifier: Modifier = Modifier,
@@ -86,12 +89,18 @@ private fun GlassPanel(
     dark: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val top = if (dark) Color(0xFF24483A).copy(alpha = .78f) else Color.White.copy(alpha = .82f)
-    val bottom = if (dark) Color(0xFF10271F).copy(alpha = .88f) else Color(0xFFEAF4EE).copy(alpha = .72f)
-    val edge = if (dark) Color.White.copy(alpha = .20f) else Color.White.copy(alpha = .92f)
+    val hazeState = LocalGlassHazeState.current
+    val hazeStyle = LocalGlassHazeStyle.current
+    val top = if (dark) Color(0xFF24483A).copy(alpha = .46f) else Color.White.copy(alpha = .42f)
+    val bottom = if (dark) Color(0xFF10271F).copy(alpha = .36f) else Color(0xFFEAF4EE).copy(alpha = .32f)
+    val edge = if (dark) Color.White.copy(alpha = .24f) else Color.White.copy(alpha = .72f)
+    val glassModifier = if (hazeState != null && hazeStyle != null) {
+        modifier.clip(shape).hazeEffect(state = hazeState, style = hazeStyle)
+    } else {
+        modifier.clip(shape)
+    }
     Column(
-        modifier
-            .clip(shape)
+        glassModifier
             .background(Brush.linearGradient(listOf(top, bottom)))
             .border(BorderStroke(1.dp, Brush.linearGradient(listOf(edge, edge.copy(alpha = .28f)))), shape)
             .padding(1.dp),
@@ -214,8 +223,10 @@ class MainActivity : ComponentActivity() {
         surfaceVariant=Color(0xFFE5EFE8), onSurface=Color(0xFF17271F)
     )
     val hazeState = remember { HazeState() }
+    val glassHazeState = remember { HazeState() }
     MaterialTheme(colorScheme=scheme) {
       val hazeStyle = HazeMaterials.ultraThin(containerColor = scheme.surface)
+      val glassHazeStyle = HazeMaterials.ultraThin(containerColor = scheme.surface)
       SideEffect {
         (ctx as? Activity)?.window?.let { window ->
             window.statusBarColor = scheme.background.toArgb()
@@ -239,12 +250,41 @@ class MainActivity : ComponentActivity() {
             ) },
             bottomBar={ LiquidGlassDock(page=page, onPageSelected={ page=it }, lang=lang, dark=dark, hazeState=hazeState, hazeStyle=hazeStyle) }
         ) { _ ->
-            val pageModifier = Modifier.fillMaxSize().hazeSource(state = hazeState)
-            when(page) {
-                Page.TODAY -> Today(lang,pageModifier,dateRefreshToken)
-                Page.CALENDAR -> CalendarPage(lang,pageModifier,dateRefreshToken,temporaryDateMarks,{temporaryDateMarks=it})
-                Page.CONVERT -> Converter(lang,pageModifier)
-                Page.SETTINGS -> SettingsPage(lang,dark,{dark=it;prefs.edit().putBoolean("dark",it).apply()},calendarNotificationEnabled,onCalendarNotificationChange,observanceRemindersEnabled,onObservanceRemindersChange,widgetOpacity,{ value -> widgetOpacity=value; prefs.edit().putInt("widget_background_opacity",value).apply(); WidgetAppearance.refreshAll(ctx) },pageModifier)
+            val glowA = if (dark) Color(0xFF3B8B69).copy(alpha = .42f) else Color(0xFFB4D8C1).copy(alpha = .88f)
+            val glowB = if (dark) Color(0xFF315A49).copy(alpha = .48f) else Color(0xFFD6E8DD).copy(alpha = .92f)
+            Box(Modifier.fillMaxSize()) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(scheme.background)
+                        .hazeSource(state = glassHazeState)
+                ) {
+                    Box(
+                        Modifier
+                            .offset(x = (-150).dp, y = 110.dp)
+                            .size(360.dp)
+                            .background(Brush.radialGradient(listOf(glowA, Color.Transparent)), CircleShape)
+                    )
+                    Box(
+                        Modifier
+                            .align(Alignment.BottomEnd)
+                            .offset(x = 150.dp, y = (-120).dp)
+                            .size(420.dp)
+                            .background(Brush.radialGradient(listOf(glowB, Color.Transparent)), CircleShape)
+                    )
+                }
+                CompositionLocalProvider(
+                    LocalGlassHazeState provides glassHazeState,
+                    LocalGlassHazeStyle provides glassHazeStyle
+                ) {
+                    val pageModifier = Modifier.fillMaxSize().hazeSource(state = hazeState)
+                    when(page) {
+                        Page.TODAY -> Today(lang,pageModifier,dateRefreshToken)
+                        Page.CALENDAR -> CalendarPage(lang,pageModifier,dateRefreshToken,temporaryDateMarks,{temporaryDateMarks=it})
+                        Page.CONVERT -> Converter(lang,pageModifier)
+                        Page.SETTINGS -> SettingsPage(lang,dark,{dark=it;prefs.edit().putBoolean("dark",it).apply()},calendarNotificationEnabled,onCalendarNotificationChange,observanceRemindersEnabled,onObservanceRemindersChange,widgetOpacity,{ value -> widgetOpacity=value; prefs.edit().putInt("widget_background_opacity",value).apply(); WidgetAppearance.refreshAll(ctx) },pageModifier)
+                    }
+                }
             }
         }
       }
