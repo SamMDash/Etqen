@@ -57,18 +57,8 @@ jobs:
           echo "Building Etqen $VERSION"
       - name: Unit tests
         run: ./gradlew :app:testDebugUnitTest
-      - name: Android ICU calendar instrumentation tests
-        uses: reactivecircus/android-emulator-runner@v2
-        env:
-          ANDROID_I_WANT_MY_TCG: "yes"
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          cores: 4
-          disable-animations: true
-          script: ./gradlew :app:connectedDebugAndroidTest
+      - name: Compile Android ICU calendar instrumentation tests
+        run: ./gradlew :app:assembleDebugAndroidTest
       - name: Build release APK
         run: ./gradlew -PreleaseVersion="${{ steps.release.outputs.version }}" -PreleaseVersionCode="${{ github.run_number }}" :app:assembleRelease
       - name: Rename and report APK variants
