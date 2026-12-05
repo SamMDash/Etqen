@@ -1,6 +1,7 @@
 package com.ethiopicos.etqen.data.backup
 
 import android.content.Context
+import androidx.room.withTransaction
 import com.ethiopicos.etqen.core.preferences.AppPreferences
 import com.ethiopicos.etqen.core.preferences.BackupPreferences
 import com.ethiopicos.etqen.data.appointment.AppointmentEntity
