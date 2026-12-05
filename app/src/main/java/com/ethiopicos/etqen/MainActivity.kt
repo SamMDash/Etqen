@@ -692,7 +692,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                                             .border(1.dp, cellEdge, cellShape)
                                             .semantics(mergeDescendants = true) {
                                                 contentDescription = dateAccessibilityLabel
-                                                selected = isSelected
+                                                this.selected = isSelected
                                             }
                                             .clickable(
                                                 interactionSource = cellInteraction,
