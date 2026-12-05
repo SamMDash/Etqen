@@ -60,6 +60,16 @@ data class PlannedAppointment(
 }
 
 object AppointmentCalculator {
+    fun occursOnDate(appointment: PlannedAppointment, date: EtDate): Boolean {
+        val baseMillis = EtCalendar.to(appointment.targetDate).time
+        val dateMillis = EtCalendar.to(date).time
+        val elapsedDays = (dateMillis - baseMillis) / (24L * 60L * 60L * 1000L)
+        if (elapsedDays < 0) return false
+        val intervalWeeks = appointment.recurrenceIntervalWeeks
+        return if (intervalWeeks <= 0) elapsedDays == 0L
+        else elapsedDays % (intervalWeeks.toLong() * 7L) == 0L
+    }
+
     fun nextOccurrence(appointment: PlannedAppointment, afterMillis: Long): Long? {
         val intervalWeeks = appointment.recurrenceIntervalWeeks
         if (intervalWeeks <= 0 || appointment.completed) return null
