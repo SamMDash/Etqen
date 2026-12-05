@@ -21,13 +21,13 @@ Etqen is an offline-first Android application for viewing and converting Ethiopi
 Requires JDK 17 and Android SDK Platform 35.
 
 ```bash
-gradle :app:testDebugUnitTest
-gradle :app:assembleDebug
-gradle :app:assembleRelease
+./gradlew :app:testDebugUnitTest
+./gradlew :app:assembleDebug
+./gradlew :app:assembleRelease
 ```
 
 ## APK delivery
-GitHub Actions runs tests and builds an APK on pushes to `main`, pull requests, and manual dispatch. Pull requests produce a test artifact only; a release is not published until code is merged to `main`. Each successful push to `main` automatically publishes a unique versioned GitHub Release (`v1.0.RUN_NUMBER`). Version tags such as `v1.2.0` also publish releases. To create a manually versioned release, open **Actions → Android build and APK release → Run workflow**, enter a unique version such as `v1.2.0`, and run it. The APK version name and release asset filenames use the selected version. Release builds are split into ARM64 and ARMv7 APKs rather than a larger universal package; install the ARM64 build on most modern Android phones. Reusing an existing release tag will fail rather than overwrite a previous version.
+GitHub Actions validates pull requests targeting `main` and supports manual workflow dispatch. Pull-request validation runs JVM unit tests, Android-emulator instrumentation tests for ICU calendar conversion, and a release APK build; it uploads the APKs as a workflow artifact without publishing a release. Commits to `main` do not automatically trigger builds or releases. To create a release, open **Actions → Android build and APK release → Run workflow**, enter a unique version such as `v1.2.0`, and leave **Publish a GitHub Release** disabled to build an artifact only. Enable that option only when you intentionally want to publish the APKs as a GitHub Release. The APK version name and release asset filenames use the selected version. Release builds are split into ARM64 and ARMv7 APKs rather than a larger universal package; install the ARM64 build on most modern Android phones. Reusing an existing release tag will fail rather than overwrite a previous version.
 
 The workflow signs the release APK with the standard debug signing configuration for convenient testing. **Do not distribute this build as a production Play Store release.** Configure a protected production signing key before publishing.
 
@@ -35,7 +35,7 @@ The workflow signs the release APK with the standard debug signing configuration
 A normal third-party Android app cannot change date formatting inside arbitrary apps, Android SystemUI, the lock screen, or Samsung One UI. Etqen provides its own dual-date UI and conversion functionality. Deeper system-wide replacement requires privileged framework/OEM integration and is a separately scoped project.
 
 ## Calendar correctness
-The app delegates calendar field conversion to Android ICU's EthiopicCalendar. Date conversion must be validated on supported Android versions against independently verified Ethiopian calendar references before production use. The movable Orthodox observances currently shown are calculated estimates and must be checked against an authoritative EOTC calendar before liturgical reliance.
+The app delegates Gregorian/Ethiopian field conversion to Android ICU's `EthiopicCalendar`, explicitly using `Africa/Addis_Ababa`. The Android instrumentation suite checks published date fixtures (including leap-year and Pagume boundaries), round-trips every date across six consecutive Ethiopian years, verifies the Addis Ababa midnight boundary, and checks month-start weekdays. The JVM suite separately checks the 400-year leap-cycle rule and deterministic date arithmetic. These automated checks validate civil-date conversion; they do not certify movable Orthodox observances or replace an authoritative EOTC liturgical calendar.
 
 
 ## Calendar observances and accuracy
