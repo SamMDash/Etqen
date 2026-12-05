@@ -143,7 +143,7 @@ object ObservanceReminders {
         )
         val id = intent.getIntExtra("request_code", 7106)
         val notification = Notification.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_menu_my_calendar)
+            .setSmallIcon(R.drawable.ic_stat_etqen)
             .setContentTitle(title)
             .setContentText(if (english) "$date • $detail" else "$date • $detail")
             .setStyle(Notification.BigTextStyle().bigText("$date\n$detail"))

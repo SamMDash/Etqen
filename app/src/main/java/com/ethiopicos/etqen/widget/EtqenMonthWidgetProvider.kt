@@ -50,6 +50,9 @@ class EtqenMonthWidgetProvider : EtqenWidgetProvider() {
                     setTextViewText(R.id.today_widget_month, EtCalendar.month(today, lang))
                     setTextViewText(R.id.today_widget_year, today.year.toString() + " E.C.")
                     setInt(R.id.today_date_widget_root, "setBackgroundColor", WidgetAppearance.backgroundColor(context))
+                    setTextColor(R.id.today_widget_day, WidgetAppearance.primaryTextColor(context))
+                    setTextColor(R.id.today_widget_month, WidgetAppearance.secondaryTextColor(context))
+                    setTextColor(R.id.today_widget_year, WidgetAppearance.accentTextColor(context))
                     val baseDaySize = (height * 0.95f).coerceIn(54f, 96f)
                     // Keep the date numeral proportionate in the smallest compact footprint.
                     val daySize = if (width <= 140 && height <= 85) baseDaySize * 0.55f else baseDaySize
@@ -61,13 +64,14 @@ class EtqenMonthWidgetProvider : EtqenWidgetProvider() {
                 RemoteViews(context.packageName, R.layout.etqen_month_widget).apply {
                     setTextViewText(R.id.month_widget_title, EtCalendar.month(today, lang) + " " + today.year)
                     setInt(R.id.month_widget_root, "setBackgroundColor", WidgetAppearance.backgroundColor(context))
+                    setTextColor(R.id.month_widget_title, WidgetAppearance.primaryTextColor(context))
                     setTextViewTextSize(R.id.month_widget_title, TypedValue.COMPLEX_UNIT_SP, 22f)
                     val weekdayLabels = if (lang == Lang.AM)
                         listOf("እ", "ሰ", "ማ", "ረ", "ሐ", "ዓ", "ቅ")
                     else listOf("Su", "Mo", "Tu", "We", "Th", "Fr", "Sa")
                     weekdayLabels.forEachIndexed { index, label ->
                         setTextViewText(dayViewId(index), label)
-                        setTextColor(dayViewId(index), Color.rgb(187, 216, 200))
+                        setTextColor(dayViewId(index), WidgetAppearance.accentTextColor(context))
                         setTextViewTextSize(dayViewId(index), TypedValue.COMPLEX_UNIT_SP, 13f)
                     }
 
@@ -79,11 +83,11 @@ class EtqenMonthWidgetProvider : EtqenWidgetProvider() {
                         val viewId = dayViewId(index + 7)
                         val valid = day in 1..monthLength
                         setTextViewText(viewId, if (valid) day.toString() else "")
-                        setTextColor(viewId, Color.rgb(245, 240, 223))
+                        setTextColor(viewId, WidgetAppearance.primaryTextColor(context))
                         setTextViewTextSize(viewId, TypedValue.COMPLEX_UNIT_SP, 15f)
                         if (valid && day == today.day) {
                             setInt(viewId, "setBackgroundResource", R.drawable.etqen_widget_today_cell)
-                            setTextColor(viewId, Color.rgb(23, 75, 61))
+                            setTextColor(viewId, WidgetAppearance.primaryTextColor(context))
                         }
                     }
                     setOnClickPendingIntent(R.id.month_widget_root, pending)
