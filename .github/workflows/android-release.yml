@@ -56,7 +56,7 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "Building Etqen $VERSION"
       - name: Unit tests
-        run: ./gradlew :app:testDebugUnitTest
+        run: ./gradlew --console=plain --stacktrace --info :app:testDebugUnitTest
       - name: Compile Android ICU calendar instrumentation tests
         run: ./gradlew :app:assembleDebugAndroidTest
       - name: Build release APK
