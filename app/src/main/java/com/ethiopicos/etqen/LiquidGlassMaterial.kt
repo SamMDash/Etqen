@@ -49,26 +49,8 @@ import kotlin.math.abs
  * child buttons, fields and scrolling retain their normal input behavior.
  */
 internal class LiquidGlassMotion {
-    var touchX by mutableFloatStateOf(.28f)
-        private set
-    var touchY by mutableFloatStateOf(.16f)
-        private set
-    var isPressed by mutableStateOf(false)
-        private set
     var scrollPulse by mutableFloatStateOf(0f)
         internal set
-
-    fun updateTouch(position: Offset, size: IntSize, pressed: Boolean) {
-        if (size.width > 0 && size.height > 0) {
-            touchX = (position.x / size.width).coerceIn(0f, 1f)
-            touchY = (position.y / size.height).coerceIn(0f, 1f)
-        }
-        isPressed = pressed
-    }
-
-    fun release() {
-        isPressed = false
-    }
 }
 
 internal val LocalLiquidGlassMotion = androidx.compose.runtime.staticCompositionLocalOf<LiquidGlassMotion?> { null }
@@ -112,8 +94,11 @@ internal fun LiquidGlassSurface(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val motion = LocalLiquidGlassMotion.current
+    var touchX by remember { mutableFloatStateOf(.28f) }
+    var touchY by remember { mutableFloatStateOf(.16f) }
+    var panelPressed by remember { mutableStateOf(false) }
     val pressedScale by animateFloatAsState(
-        targetValue = if (motion?.isPressed == true) .992f else 1f,
+        targetValue = if (panelPressed) .992f else 1f,
         animationSpec = spring(dampingRatio = .58f, stiffness = 620f),
         label = "liquid-glass-press"
     )
@@ -146,7 +131,7 @@ internal fun LiquidGlassSurface(
                     (motion?.touchY ?: .16f) * size.height
                 )
                 val pulse = motion?.scrollPulse ?: 0f
-                val pressed = motion?.isPressed == true
+                val pressed = panelPressed
                 val glowRadius = size.minDimension * (if (pressed) 1.18f else 1.45f)
                 val specular = Brush.radialGradient(
                     colors = listOf(
@@ -194,15 +179,21 @@ internal fun LiquidGlassSurface(
                 if (motion != null) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
-                        motion.updateTouch(down.position, size, true)
+                        panelPressed = true
+                        touchX = (down.position.x / size.width).coerceIn(0f, 1f)
+                        touchY = (down.position.y / size.height).coerceIn(0f, 1f)
                         try {
                             do {
                                 val event = awaitPointerEvent(PointerEventPass.Initial)
                                 val change = event.changes.firstOrNull()
-                                if (change != null) motion.updateTouch(change.position, size, change.pressed)
+                                if (change != null) {
+                                    touchX = (change.position.x / size.width).coerceIn(0f, 1f)
+                                    touchY = (change.position.y / size.height).coerceIn(0f, 1f)
+                                    panelPressed = change.pressed
+                                }
                             } while (event.changes.any { it.pressed })
                         } finally {
-                            motion.release()
+                            panelPressed = false
                         }
                     }
                 }
