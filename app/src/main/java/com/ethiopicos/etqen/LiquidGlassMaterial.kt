@@ -244,28 +244,70 @@ private fun Modifier.graphicsLayerScale(scale: Float): Modifier =
         scaleY = scale
     }
 
-internal fun Modifier.liquidGlassChrome(dark: Boolean): Modifier = drawWithCache {
-    val radius = CornerRadius(24.dp.toPx(), 24.dp.toPx())
-    val highlight = Brush.linearGradient(
-        listOf(
-            Color.White.copy(alpha = if (dark) .30f else .72f),
-            Color.White.copy(alpha = .035f),
-            Color.White.copy(alpha = if (dark) .07f else .20f)
-        ),
-        start = Offset.Zero,
-        end = Offset(size.width, size.height)
-    )
-    onDrawWithContent {
-        drawContent()
-        drawRoundRect(
-            brush = highlight,
-            cornerRadius = radius,
-            style = Stroke(width = 1.dp.toPx())
-        )
-        drawRoundRect(
-            color = Color.White.copy(alpha = if (dark) .045f else .13f),
-            topLeft = Offset(1.dp.toPx(), 1.dp.toPx()),
-            size = Size(size.width - 2.dp.toPx(), 1.dp.toPx())
-        )
-    }
+@Composable
+internal fun Modifier.liquidGlassChrome(dark: Boolean): Modifier {
+    val motion = LocalLiquidGlassMotion.current
+    var touchX by remember { mutableFloatStateOf(.5f) }
+    var touchY by remember { mutableFloatStateOf(.5f) }
+    var pressed by remember { mutableStateOf(false) }
+    val opticalShader = remember { if (Build.VERSION.SDK_INT >= 33) runCatching { RuntimeShader(LIQUID_GLASS_AGSL) }.getOrNull() else null }
+    val opticalPaint = remember(opticalShader) { AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG) }
+
+    return this
+        .drawWithCache {
+            val radius = CornerRadius(24.dp.toPx(), 24.dp.toPx())
+            val point = Offset(touchX * size.width, touchY * size.height)
+            val pulse = motion?.scrollPulse ?: 0f
+            val highlight = Brush.linearGradient(
+                listOf(
+                    Color.White.copy(alpha = if (dark) .30f else .72f),
+                    Color.White.copy(alpha = .035f + pulse * .025f),
+                    Color.White.copy(alpha = if (dark) .07f else .20f)
+                ),
+                start = Offset.Zero,
+                end = Offset(size.width, size.height)
+            )
+            onDrawWithContent {
+                drawContent()
+                drawRoundRect(brush = highlight, cornerRadius = radius, style = Stroke(width = 1.dp.toPx()))
+                drawRoundRect(
+                    color = Color.White.copy(alpha = if (dark) .045f else .13f),
+                    topLeft = Offset(1.dp.toPx(), 1.dp.toPx()),
+                    size = Size(size.width - 2.dp.toPx(), 1.dp.toPx())
+                )
+                if (opticalShader != null) {
+                    opticalShader.setFloatUniform("resolution", size.width, size.height)
+                    opticalShader.setFloatUniform("touch", point.x, point.y)
+                    opticalShader.setFloatUniform("intensity", if (pressed) 1.15f else .46f + pulse * .65f)
+                    opticalShader.setFloatUniform("phase", pulse * 8f + touchX * 3f + touchY * 2f)
+                    opticalPaint.shader = opticalShader
+                    drawContext.canvas.nativeCanvas.drawRoundRect(
+                        0f, 0f, size.width, size.height, radius.x, radius.y, opticalPaint
+                    )
+                }
+            }
+        }
+        .pointerInput(motion) {
+            if (motion != null) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    pressed = true
+                    touchX = (down.position.x / size.width).coerceIn(0f, 1f)
+                    touchY = (down.position.y / size.height).coerceIn(0f, 1f)
+                    try {
+                        do {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            val change = event.changes.firstOrNull()
+                            if (change != null) {
+                                touchX = (change.position.x / size.width).coerceIn(0f, 1f)
+                                touchY = (change.position.y / size.height).coerceIn(0f, 1f)
+                                pressed = change.pressed
+                            }
+                        } while (event.changes.any { it.pressed })
+                    } finally {
+                        pressed = false
+                    }
+                }
+            }
+        }
 }
