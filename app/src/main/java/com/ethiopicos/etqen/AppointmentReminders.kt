@@ -35,7 +35,7 @@ object AppointmentReminders {
     }
 
     fun schedule(context: Context, appointment: PlannedAppointment) {
-        cancel(context, appointment.id)
+        cancelAlarm(context, appointment.id)
         if (appointment.completed) return
         val leadMinutes = appointment.reminderMinutesBefore ?: return
         if (leadMinutes !in setOf(0, 15, 60, 1440)) return
@@ -70,7 +70,7 @@ object AppointmentReminders {
         alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
     }
 
-    fun cancel(context: Context, appointmentId: String) {
+    private fun cancelAlarm(context: Context, appointmentId: String) {
         val pending = PendingIntent.getBroadcast(
             context,
             appointmentId.hashCode() and 0x7fffffff,
@@ -80,6 +80,22 @@ object AppointmentReminders {
         if (pending != null) {
             (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pending)
             pending.cancel()
+        }
+    }
+
+    fun cancel(context: Context, appointmentId: String) {
+        val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        cancelAlarm(context, appointmentId)
+        val snoozeIntent = Intent(context, AppointmentReminderReceiver::class.java)
+            .setAction(ACTION_REMIND)
+            .setData(Uri.parse("etqen://appointment/$appointmentId/snooze"))
+        val snoozePending = PendingIntent.getBroadcast(
+            context, (appointmentId.hashCode() xor 0x51A0).and(0x7fffffff), snoozeIntent,
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        )
+        if (snoozePending != null) {
+            alarms.cancel(snoozePending)
+            snoozePending.cancel()
         }
         (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
             .cancel(appointmentId.hashCode() and 0x7fffffff)
