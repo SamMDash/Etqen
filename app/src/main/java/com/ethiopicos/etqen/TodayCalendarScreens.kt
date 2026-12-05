@@ -231,7 +231,7 @@ internal fun monthAtOffset(start: EtDate, offset: Int): EtDate {
             ) {
                 IconButton(
                     onClick={ scope.launch { pagerState.animateScrollToPage((pagerState.currentPage - 1).coerceAtLeast(0)) } },
-                    modifier=Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.72f))
+                    modifier=Modifier.size(48.dp).clip(CircleShape).liquidGlassControl(MaterialTheme.colorScheme.background.red < .1f, CircleShape, 0.075f)
                 ) {
                     Icon(Icons.Default.ChevronLeft,if(am)"ያለፈው ወር" else "Previous month")
                 }
@@ -246,7 +246,7 @@ internal fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                 }
                 IconButton(
                     onClick={ scope.launch { pagerState.animateScrollToPage((pagerState.currentPage + 1).coerceAtMost(2000)) } },
-                    modifier=Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.72f))
+                    modifier=Modifier.size(42.dp).clip(CircleShape).liquidGlassControl(MaterialTheme.colorScheme.background.red < .1f, CircleShape, 0.075f)
                 ) {
                     Icon(Icons.Default.ChevronRight,if(am)"ቀጣይ ወር" else "Next month")
                 }
@@ -259,16 +259,17 @@ internal fun monthAtOffset(start: EtDate, offset: Int): EtDate {
         ) {
             TextButton(
                 onClick={ scope.launch { pagerState.animateScrollToPage(CALENDAR_INITIAL_PAGE) }; selected=today },
-                modifier=Modifier.weight(1f)
+                modifier=Modifier.weight(1f).liquidGlassControl(MaterialTheme.colorScheme.background.red < .1f, RoundedCornerShape(18.dp), 0.06f)
             ) { Text(if(am)"ዛሬ" else "Today",fontWeight=FontWeight.SemiBold) }
             FilledTonalButton(
                 onClick={ plannerReference=selected ?: today; showAppointmentPlanner=true },
+                modifier=Modifier.weight(1f).liquidGlassControl(MaterialTheme.colorScheme.background.red < .1f, RoundedCornerShape(18.dp), 0.09f),
                 contentPadding=PaddingValues(horizontal=12.dp,vertical=8.dp)
             ) {
                 Text(if(am)"ቀጠሮ ያቅዱ" else "Plan",fontSize=12.sp)
             }
             if (appointments.isNotEmpty()) {
-                TextButton(onClick={ createCard(appointments) },contentPadding=PaddingValues(horizontal=7.dp)) {
+                TextButton(onClick={ createCard(appointments) },modifier=Modifier.liquidGlassControl(MaterialTheme.colorScheme.background.red < .1f, RoundedCornerShape(16.dp), 0.06f),contentPadding=PaddingValues(horizontal=7.dp)) {
                     Text(if(am)"የቀጠሮ ካርድ" else "Schedule",fontSize=11.sp)
                 }
             }
