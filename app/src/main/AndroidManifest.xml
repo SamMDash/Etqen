@@ -27,6 +27,7 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/etqen_next_event_widget_info"/>
         </receiver>
         <receiver android:name=".ObservanceReminderReceiver" android:enabled="true" android:exported="false"/>
+        <receiver android:name=".AppointmentReminderReceiver" android:enabled="true" android:exported="false"/>
         <receiver android:name=".CalendarRefreshReceiver" android:enabled="true" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
