@@ -67,7 +67,7 @@ object CalendarNotification {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = Notification.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_menu_my_calendar)
+            .setSmallIcon(R.drawable.ic_stat_etqen)
             .setContentTitle(title)
             .setContentText(content)
             .setSubText("Etqen")
@@ -127,6 +127,7 @@ class CalendarRefreshReceiver : BroadcastReceiver() {
         ObservanceReminders.schedule(context)
         val manager = AppWidgetManager.getInstance(context)
         refresh(context, manager, EtqenWidgetProvider::class.java)
+        refresh(context, manager, com.ethiopicos.etqen.widget.EtqenMinimalWidgetProvider::class.java)
         refresh(context, manager, EtqenMonthWidgetProvider::class.java)
         refresh(context, manager, EtqenTodayDateWidgetProvider::class.java)
         refresh(context, manager, EtqenNextEventWidgetProvider::class.java)
@@ -137,6 +138,7 @@ class CalendarRefreshReceiver : BroadcastReceiver() {
         if (ids.isEmpty()) return
         when (provider) {
             EtqenWidgetProvider::class.java -> EtqenWidgetProvider().onUpdate(context, manager, ids)
+            com.ethiopicos.etqen.widget.EtqenMinimalWidgetProvider::class.java -> com.ethiopicos.etqen.widget.EtqenMinimalWidgetProvider().onUpdate(context, manager, ids)
             EtqenMonthWidgetProvider::class.java -> EtqenMonthWidgetProvider().onUpdate(context, manager, ids)
             EtqenTodayDateWidgetProvider::class.java -> EtqenTodayDateWidgetProvider().onUpdate(context, manager, ids)
             EtqenNextEventWidgetProvider::class.java -> EtqenNextEventWidgetProvider().onUpdate(context, manager, ids)

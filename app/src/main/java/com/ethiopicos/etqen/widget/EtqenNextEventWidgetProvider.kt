@@ -37,6 +37,9 @@ class EtqenNextEventWidgetProvider : EtqenWidgetProvider() {
         }
         val views=RemoteViews(context.packageName,R.layout.etqen_next_event_widget)
         views.setInt(R.id.next_event_widget_root, "setBackgroundColor", WidgetAppearance.backgroundColor(context))
+        views.setTextColor(R.id.next_event_title, WidgetAppearance.primaryTextColor(context))
+        views.setTextColor(R.id.next_event_date, WidgetAppearance.secondaryTextColor(context))
+        views.setTextColor(R.id.next_event_countdown, WidgetAppearance.accentTextColor(context))
         views.setTextViewTextSize(R.id.next_event_title, android.util.TypedValue.COMPLEX_UNIT_SP, 24f)
         views.setTextViewTextSize(R.id.next_event_date, android.util.TypedValue.COMPLEX_UNIT_SP, 16f)
         views.setTextViewTextSize(R.id.next_event_countdown, android.util.TypedValue.COMPLEX_UNIT_SP, 14f)

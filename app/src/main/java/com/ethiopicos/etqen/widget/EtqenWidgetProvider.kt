@@ -20,10 +20,24 @@ import java.util.Locale
 
 object WidgetAppearance {
     fun backgroundColor(context: Context): Int {
-        val opacity = context.getSharedPreferences("etqen", Context.MODE_PRIVATE)
-            .getInt("widget_background_opacity", 100).coerceIn(0, 100)
-        return Color.argb(opacity * 255 / 100, 23, 75, 61)
+        val prefs = context.getSharedPreferences("etqen", Context.MODE_PRIVATE)
+        val opacity = prefs.getInt("widget_background_opacity", 100).coerceIn(0, 100)
+        val dark = prefs.getBoolean("dark", false)
+        val base = if (dark) Color.rgb(31, 35, 44) else Color.rgb(239, 242, 247)
+        return Color.argb(opacity * 255 / 100, Color.red(base), Color.green(base), Color.blue(base))
     }
+
+    fun primaryTextColor(context: Context): Int =
+        if (context.getSharedPreferences("etqen", Context.MODE_PRIVATE).getBoolean("dark", false))
+            Color.rgb(244, 246, 251) else Color.rgb(39, 47, 61)
+
+    fun secondaryTextColor(context: Context): Int =
+        if (context.getSharedPreferences("etqen", Context.MODE_PRIVATE).getBoolean("dark", false))
+            Color.rgb(190, 198, 213) else Color.rgb(91, 103, 122)
+
+    fun accentTextColor(context: Context): Int =
+        if (context.getSharedPreferences("etqen", Context.MODE_PRIVATE).getBoolean("dark", false))
+            Color.rgb(190, 204, 239) else Color.rgb(91, 111, 151)
 
     fun refreshAll(context: Context) {
         val manager = AppWidgetManager.getInstance(context)
@@ -61,6 +75,8 @@ open class EtqenWidgetProvider : AppWidgetProvider() {
             views.setInt(R.id.etqen_widget_root, "setBackgroundColor", WidgetAppearance.backgroundColor(context))
             views.setTextViewTextSize(R.id.widget_ethiopian_date, android.util.TypedValue.COMPLEX_UNIT_SP, 28f)
             views.setTextViewTextSize(R.id.widget_gregorian_date, android.util.TypedValue.COMPLEX_UNIT_SP, 15f)
+            views.setTextColor(R.id.widget_ethiopian_date, WidgetAppearance.primaryTextColor(context))
+            views.setTextColor(R.id.widget_gregorian_date, WidgetAppearance.secondaryTextColor(context))
             views.setTextViewText(R.id.widget_ethiopian_date, etText)
             views.setTextViewText(R.id.widget_gregorian_date, gregorian)
             val intent = Intent(context, MainActivity::class.java)

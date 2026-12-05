@@ -21,6 +21,8 @@ class EtqenMinimalWidgetProvider : EtqenWidgetProvider() {
         val lang=if(prefs.getString("lang","AM")=="EN") Lang.EN else Lang.AM
         val views=RemoteViews(context.packageName,R.layout.etqen_minimal_widget)
         views.setInt(R.id.minimal_widget_root, "setBackgroundColor", WidgetAppearance.backgroundColor(context))
+        views.setTextColor(R.id.minimal_ethiopian_date, WidgetAppearance.primaryTextColor(context))
+        views.setTextColor(R.id.minimal_gregorian_date, WidgetAppearance.secondaryTextColor(context))
         views.setTextViewTextSize(R.id.minimal_ethiopian_date, android.util.TypedValue.COMPLEX_UNIT_SP, 26f)
         views.setTextViewTextSize(R.id.minimal_gregorian_date, android.util.TypedValue.COMPLEX_UNIT_SP, 13f)
         views.setTextViewText(R.id.minimal_ethiopian_date,EtCalendar.format(date,lang))

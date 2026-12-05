@@ -47,6 +47,9 @@ class EtqenTodayDateWidgetProvider : EtqenWidgetProvider() {
                     setTextViewText(R.id.today_widget_month, EtCalendar.month(date, lang))
                     setTextViewText(R.id.today_widget_year, date.year.toString() + " E.C.")
                     setInt(R.id.today_date_widget_root, "setBackgroundColor", WidgetAppearance.backgroundColor(context))
+                    setTextColor(R.id.today_widget_day, WidgetAppearance.primaryTextColor(context))
+                    setTextColor(R.id.today_widget_month, WidgetAppearance.secondaryTextColor(context))
+                    setTextColor(R.id.today_widget_year, WidgetAppearance.accentTextColor(context))
                     // Scale the date to the actual compact widget height instead of leaving
                     // a small fixed numeral surrounded by unused space.
                     val baseDaySize = (minHeight * 0.95f).coerceIn(54f, 96f)
@@ -63,6 +66,9 @@ class EtqenTodayDateWidgetProvider : EtqenWidgetProvider() {
                     setTextViewText(R.id.today_widget_month, EtCalendar.month(date, lang))
                     setTextViewText(R.id.today_widget_year, date.year.toString() + " E.C.")
                     setInt(R.id.today_date_widget_root, "setBackgroundColor", WidgetAppearance.backgroundColor(context))
+                    setTextColor(R.id.today_widget_day, WidgetAppearance.primaryTextColor(context))
+                    setTextColor(R.id.today_widget_month, WidgetAppearance.secondaryTextColor(context))
+                    setTextColor(R.id.today_widget_year, WidgetAppearance.accentTextColor(context))
                     setTextViewTextSize(R.id.today_widget_day, TypedValue.COMPLEX_UNIT_SP, 88f)
                     setTextViewTextSize(R.id.today_widget_month, TypedValue.COMPLEX_UNIT_SP, 26f)
                     setTextViewTextSize(R.id.today_widget_year, TypedValue.COMPLEX_UNIT_SP, 12f)
