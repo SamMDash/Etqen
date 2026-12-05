@@ -60,6 +60,16 @@ data class PlannedAppointment(
 }
 
 object AppointmentCalculator {
+    fun nextOccurrence(appointment: PlannedAppointment, afterMillis: Long): Long? {
+        val intervalWeeks = appointment.recurrenceIntervalWeeks
+        if (intervalWeeks <= 0 || appointment.completed) return null
+        val intervalMillis = intervalWeeks.toLong() * 7L * 24L * 60L * 60L * 1000L
+        if (afterMillis < appointment.targetMillis) return appointment.targetMillis
+        val elapsed = afterMillis - appointment.targetMillis
+        val occurrencesPassed = elapsed / intervalMillis + 1L
+        return appointment.targetMillis + occurrencesPassed * intervalMillis
+    }
+
     fun calculate(reference: EtDate, weeks: Int, weekday: Int?): Date {
         require(weeks in 0..104) { "Weeks must be between 0 and 104" }
         val zone = TimeZone.getTimeZone("Africa/Addis_Ababa")
@@ -296,7 +306,7 @@ fun AppointmentPlannerDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) { Text(if (am) "የቀጠሮ ካርድ ፍጠር" else "Create appointment card") }
                 Button(
-                    enabled = validWeeks,
+                    enabled = validWeeks && timeValid && durationValid,
                     onClick = {
                         val referenceMillis = EtCalendar.to(referenceDate).time
                         val targetDate = AppointmentCalculator.calculate(referenceDate, parsedWeeks!!, weekday)
