@@ -7,12 +7,7 @@ import java.util.Calendar
  * calculation and remain estimates pending independent EOTC reference checks.
  */
 object CalendarObservances {
-    private fun addEthiopianDays(start: EtDate, days: Int): EtDate {
-        val c = Calendar.getInstance(java.util.TimeZone.getTimeZone("Africa/Addis_Ababa"))
-        c.time = EtCalendar.to(start)
-        c.add(Calendar.DAY_OF_YEAR, days)
-        return EtCalendar.from(c.time)
-    }
+    private fun addEthiopianDays(start: EtDate, days: Int): EtDate = start.plusDays(days)
 
     private fun orthodoxMovableEvents(year: Int): Map<Pair<Int, Int>, CalendarEvent> {
         val ameteAlem = 5500 + year
