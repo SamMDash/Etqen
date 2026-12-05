@@ -64,6 +64,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import com.ethiopicos.etqen.widget.WidgetAppearance
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
+import dev.chrisbanes.haze.materials.HazeMaterials
+import dev.chrisbanes.haze.rememberHazeState
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -139,7 +146,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { EtqenApp() } }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalHazeMaterialsApi::class)
 @Composable private fun EtqenApp() {
     val ctx= LocalContext.current
     val prefs= remember { ctx.getSharedPreferences("etqen",0) }
@@ -207,7 +214,9 @@ class MainActivity : ComponentActivity() {
         background=Color(0xFFF0F5F1), surface=Color(0xFFF9FCFA),
         surfaceVariant=Color(0xFFE5EFE8), onSurface=Color(0xFF17271F)
     )
+    val hazeState = rememberHazeState(blurEnabled = true)
     MaterialTheme(colorScheme=scheme) {
+      val hazeStyle = HazeMaterials.ultraThin(containerColor = scheme.surface)
       SideEffect {
         (ctx as? Activity)?.window?.let { window ->
             window.statusBarColor = scheme.background.toArgb()
@@ -224,17 +233,21 @@ class MainActivity : ComponentActivity() {
         Scaffold(
             containerColor = scheme.background,
             topBar={ TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = scheme.background.copy(alpha = .88f)),
+                modifier = Modifier.hazeEffect(state = hazeState, style = hazeStyle),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent),
                 title={ Column { Text("Etqen",fontWeight=FontWeight.Bold,fontSize=22.sp,letterSpacing=(-.4).sp); Text(if(lang==Lang.AM)"የኢትዮጵያ ቀን መቁጠሪያ" else "ETHIOPIAN CALENDAR",fontSize=10.sp,color=Muted,letterSpacing=1.1.sp) } },
                 actions={ IconButton(onClick={lang=if(lang==Lang.AM)Lang.EN else Lang.AM;prefs.edit().putString("lang",lang.name).apply();CalendarNotification.refresh(ctx)}){Icon(Icons.Default.Language,"Language")} }
             ) },
-            bottomBar={ LiquidGlassDock(page=page, onPageSelected={ page=it }, lang=lang, dark=dark) }
-        ) { pad -> when(page) {
-            Page.TODAY -> Today(lang,Modifier.padding(pad),dateRefreshToken)
-            Page.CALENDAR -> CalendarPage(lang,Modifier.padding(pad),dateRefreshToken,temporaryDateMarks,{temporaryDateMarks=it})
-            Page.CONVERT -> Converter(lang,Modifier.padding(pad))
-            Page.SETTINGS -> SettingsPage(lang,dark,{dark=it;prefs.edit().putBoolean("dark",it).apply()},calendarNotificationEnabled,onCalendarNotificationChange,observanceRemindersEnabled,onObservanceRemindersChange,widgetOpacity,{ value -> widgetOpacity=value; prefs.edit().putInt("widget_background_opacity",value).apply(); WidgetAppearance.refreshAll(ctx) },Modifier.padding(pad))
-        } }
+            bottomBar={ LiquidGlassDock(page=page, onPageSelected={ page=it }, lang=lang, dark=dark, hazeState=hazeState, hazeStyle=hazeStyle) }
+        ) { _ ->
+            val pageModifier = Modifier.fillMaxSize().hazeSource(state = hazeState)
+            when(page) {
+                Page.TODAY -> Today(lang,pageModifier,dateRefreshToken)
+                Page.CALENDAR -> CalendarPage(lang,pageModifier,dateRefreshToken,temporaryDateMarks,{temporaryDateMarks=it})
+                Page.CONVERT -> Converter(lang,pageModifier)
+                Page.SETTINGS -> SettingsPage(lang,dark,{dark=it;prefs.edit().putBoolean("dark",it).apply()},calendarNotificationEnabled,onCalendarNotificationChange,observanceRemindersEnabled,onObservanceRemindersChange,widgetOpacity,{ value -> widgetOpacity=value; prefs.edit().putInt("widget_background_opacity",value).apply(); WidgetAppearance.refreshAll(ctx) },pageModifier)
+            }
+        }
       }
     }
 }
@@ -244,11 +257,13 @@ private fun LiquidGlassDock(
     page: Page,
     onPageSelected: (Page) -> Unit,
     lang: Lang,
-    dark: Boolean
+    dark: Boolean,
+    hazeState: HazeState,
+    hazeStyle: HazeStyle
 ) {
     val shape = RoundedCornerShape(28.dp)
-    val dockTop = if (dark) Color(0xFF29483B).copy(alpha = .88f) else Color.White.copy(alpha = .86f)
-    val dockBottom = if (dark) Color(0xFF10251D).copy(alpha = .94f) else Color(0xFFE5F0E9).copy(alpha = .90f)
+    val dockTop = if (dark) Color(0xFF29483B).copy(alpha = .16f) else Color.White.copy(alpha = .18f)
+    val dockBottom = if (dark) Color(0xFF10251D).copy(alpha = .22f) else Color(0xFFE5F0E9).copy(alpha = .16f)
     val edge = if (dark) Color.White.copy(alpha = .22f) else Color.White.copy(alpha = .96f)
     val inactive = if (dark) Color(0xFFB8CFC2) else Color(0xFF60766A)
     val active = if (dark) Color(0xFFE6FFF0) else Forest
@@ -272,6 +287,7 @@ private fun LiquidGlassDock(
                 .height(72.dp)
                 .shadow(20.dp, shape, clip = false)
                 .clip(shape)
+                .hazeEffect(state = hazeState, style = hazeStyle)
                 .background(Brush.verticalGradient(listOf(dockTop, dockBottom)))
                 .border(
                     BorderStroke(1.dp, Brush.verticalGradient(listOf(edge, edge.copy(alpha = if (dark) .10f else .48f)))),
@@ -337,7 +353,7 @@ private fun LiquidGlassDock(
     val et=remember(refreshToken) { EtCalendar.today() }
     val greg=remember(refreshToken) { SimpleDateFormat("EEEE, d MMMM yyyy",Locale.getDefault()).format(Date()) }
     val am=lang==Lang.AM; val ctx=LocalContext.current
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=18.dp, vertical=16.dp),verticalArrangement=Arrangement.spacedBy(18.dp)) {
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start=18.dp, end=18.dp, top=88.dp, bottom=108.dp),verticalArrangement=Arrangement.spacedBy(18.dp)) {
         GlassPanel(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(30.dp),dark=true) {
             Column(Modifier.background(Brush.linearGradient(listOf(Color(0xFF245B46).copy(alpha=.30f), Color.Transparent))).padding(24.dp),verticalArrangement=Arrangement.spacedBy(13.dp)) {
                 Text(if(am)"ዛሬ በኢትዮጵያ ቀን አቆጣጠር" else "TODAY IN THE ETHIOPIAN CALENDAR",color=Color(0xFFBBD8C8),fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.25.sp)
@@ -469,7 +485,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
         }
     }
 
-    Column(modifier.fillMaxSize().padding(horizontal=16.dp,vertical=10.dp)) {
+    Column(modifier.fillMaxSize().padding(start=16.dp,end=16.dp,top=88.dp,bottom=108.dp)) {
         GlassPanel(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp),dark=MaterialTheme.colorScheme.background.red < .1f) {
             Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.padding(horizontal=8.dp,vertical=4.dp)) {
                 IconButton(onClick={ scope.launch { pagerState.animateScrollToPage((pagerState.currentPage - 1).coerceAtLeast(0)) } }) {
@@ -883,7 +899,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
     modifier:Modifier=Modifier
 ) {
     val am=lang==Lang.AM
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start=20.dp,end=20.dp,top=88.dp,bottom=108.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
         Text(if(am)"ቅንብሮች" else "Settings",fontSize=26.sp,fontWeight=FontWeight.Bold)
         Text(if(am)"ገጽታ" else "APPEARANCE",color=Muted,fontSize=11.sp,fontWeight=FontWeight.Bold)
         GlassPanel(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp),dark=MaterialTheme.colorScheme.background.red < .1f) {
