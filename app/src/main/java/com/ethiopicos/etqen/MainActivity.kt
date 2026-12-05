@@ -550,6 +550,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
             val monthDays = EtDate.monthLength(shownYear,shownMonth)
             val firstWeekday = EtCalendar.firstDay(shownYear,shownMonth)
             val cellCount = ((firstWeekday + monthDays + 6) / 7) * 7
+            val weekHeight = if (cellCount > 35) 44.dp else 50.dp
 
             Column(Modifier.fillMaxSize().graphicsLayer { scaleX = pageMotion; scaleY = pageMotion; alpha = pageFade }) {
                 Row(
@@ -572,7 +573,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                 }
                 HorizontalDivider(color=MaterialTheme.colorScheme.outline.copy(alpha=.18f))
                 (0 until cellCount step 7).forEach { rowStart ->
-                    Row(Modifier.fillMaxWidth().height(49.dp)) {
+                    Row(Modifier.fillMaxWidth().height(weekHeight)) {
                         (rowStart until rowStart + 7).forEach { index ->
                             val day = index - firstWeekday + 1
                             Box(Modifier.weight(1f).fillMaxHeight().padding(2.dp),contentAlignment=Alignment.Center) {
@@ -754,9 +755,17 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
             containerColor = if (MaterialTheme.colorScheme.background.red < .1f) Color(0xFF20232C).copy(alpha = .98f) else Color(0xFFF5FBF7).copy(alpha = .98f),
             titleContentColor = MaterialTheme.colorScheme.onSurface,
             textContentColor = MaterialTheme.colorScheme.onSurface,
-            title={Text(EtCalendar.format(date,lang),fontWeight=FontWeight.Bold)},
-            text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                Text(SimpleDateFormat("EEEE, d MMMM yyyy",Locale.getDefault()).format(EtCalendar.to(date)),color=Muted,fontSize=13.sp)
+            title={
+                Column(verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                    Text(EtCalendar.format(date,lang),fontWeight=FontWeight.Bold,fontSize=21.sp)
+                    Text(if(am) "የተመረጠ ቀን" else "SELECTED DATE",fontSize=10.sp,color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold,letterSpacing=.8.sp)
+                }
+            },
+            text={Column(verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                Text(
+                    SimpleDateFormat("EEEE, d MMMM yyyy",Locale.getDefault()).format(EtCalendar.to(date)),
+                    color=Muted,fontSize=13.sp,fontWeight=FontWeight.Medium
+                )
                 if(events.isEmpty() && dayAppointments.isEmpty() && !isTemporarilyMarked) Text(if(am)"በዚህ ቀን ቋሚ በዓል ወይም ቀጠሮ አልተመዘገበም።" else "No holiday or appointment is saved for this date.",fontSize=13.sp)
                 if (isTemporarilyMarked) {
                     Text(if(am) "ይህ ቀን ለጊዜው ምልክት ተደርጎበታል።" else "This date is temporarily marked. It will clear when the app restarts.",fontSize=13.sp,color=Color(0xFF8A55B5),fontWeight=FontWeight.SemiBold)
@@ -769,14 +778,22 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                     }
                 }
                 events.forEach { event ->
-                    Text(if(am)event.titleAm else event.titleEn,fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.onSurface)
-                    Text(if(am)event.detailAm else event.detailEn,fontSize=13.sp)
-                    Text(event.category.uppercase(),fontSize=10.sp,color=Muted)
+                    GlassPanel(
+                        modifier=Modifier.fillMaxWidth(),
+                        shape=RoundedCornerShape(16.dp),
+                        dark=MaterialTheme.colorScheme.background.red < .1f
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                            Text(if(am)event.titleAm else event.titleEn,fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.onSurface,fontSize=14.sp)
+                            Text(if(am)event.detailAm else event.detailEn,fontSize=12.sp,lineHeight=17.sp)
+                            Text(event.category.uppercase(),fontSize=9.sp,color=MaterialTheme.colorScheme.secondary,fontWeight=FontWeight.Bold,letterSpacing=.7.sp)
+                        }
+                    }
                 }
                 dayAppointments.forEach { appointment ->
                     HorizontalDivider()
                     Text(appointment.title,fontWeight=FontWeight.Bold,color=Color(0xFF8A55B5))
-                    Text(if(am) "ከ${appointment.weeks} ሳምንት በኋላ" else "After ${appointment.weeks} week(s)" ,fontSize=12.sp,color=Muted)
+                    Text(if(am) "ከ${appointment.weeks} ሳምንት በኋላ" else "After ${appointment.weeks} week(s)",fontSize=12.sp,color=Muted)
                     appointment.weekday?.let { weekday ->
                         Text(if(am) "የሳምንቱ ቀን: ${EtCalendar.daysAm[weekday-1]}" else "Weekday: ${EtCalendar.daysEn[weekday-1]}",fontSize=12.sp,color=Muted)
                     }
