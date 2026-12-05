@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.IntSize
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.hazeEffect
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -71,6 +72,7 @@ private const val LIQUID_GLASS_AGSL = """
 internal class LiquidGlassMotion {
     var scrollPulse by mutableFloatStateOf(0f)
         internal set
+    internal var scrollPulseReset: Job? = null
 }
 
 internal val LocalLiquidGlassMotion = androidx.compose.runtime.staticCompositionLocalOf<LiquidGlassMotion?> { null }
@@ -88,20 +90,17 @@ internal fun Modifier.liquidGlassScrollTracking(motion: LiquidGlassMotion): Modi
                 val movement = abs(consumed.y) + abs(consumed.x)
                 if (movement > .5f) {
                     motion.scrollPulse = (motion.scrollPulse + movement / 110f).coerceIn(.35f, 1f)
-                    scope.launchGlassPulse(motion)
+                    motion.scrollPulseReset?.cancel()
+                    motion.scrollPulseReset = scope.launch {
+                        delay(125)
+                        motion.scrollPulse = 0f
+                    }
                 }
                 return Offset.Zero
             }
         }
     }
     return nestedScroll(connection)
-}
-
-private fun kotlinx.coroutines.CoroutineScope.launchGlassPulse(motion: LiquidGlassMotion) {
-    launch {
-        delay(85)
-        motion.scrollPulse = 0f
-    }
 }
 
 @Composable
