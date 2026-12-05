@@ -19,6 +19,10 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.pager.PagerDefaults
@@ -64,6 +68,26 @@ import java.util.Locale
 private val Forest = Color(0xFF174B3D)
 private val Mint = Color(0xFFDDEDE5)
 private val Muted = Color(0xFF68766F)
+
+@Composable
+private fun GlassPanel(
+    modifier: Modifier = Modifier,
+    shape: RoundedCornerShape = RoundedCornerShape(24.dp),
+    dark: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val top = if (dark) Color(0xFF24483A).copy(alpha = .78f) else Color.White.copy(alpha = .82f)
+    val bottom = if (dark) Color(0xFF10271F).copy(alpha = .88f) else Color(0xFFEAF4EE).copy(alpha = .72f)
+    val edge = if (dark) Color.White.copy(alpha = .20f) else Color.White.copy(alpha = .92f)
+    Column(
+        modifier
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(top, bottom)))
+            .border(BorderStroke(1.dp, Brush.linearGradient(listOf(edge, edge.copy(alpha = .28f)))), shape)
+            .padding(1.dp),
+        content = content
+    )
+}
 
 data class EtDate(val year: Int, val month: Int, val day: Int) {
     init {
@@ -170,7 +194,15 @@ class MainActivity : ComponentActivity() {
     var page by rememberSaveable { mutableStateOf(Page.TODAY) }
     var temporaryDateMarks by remember { mutableStateOf<Set<EtDate>>(emptySet()) }
     var dark by rememberSaveable { mutableStateOf(prefs.getBoolean("dark",false)) }
-    val scheme=if(dark) darkColorScheme(primary=Color(0xFF9BD0B3),secondary=Color(0xFFB8D9C6)) else lightColorScheme(primary=Forest,secondary=Color(0xFF527A66),background=Color(0xFFF7F8F5))
+    val scheme=if(dark) darkColorScheme(
+        primary=Color(0xFFB4E7CC), secondary=Color(0xFF91CDB0),
+        background=Color(0xFF0B1712), surface=Color(0xFF14251D),
+        surfaceVariant=Color(0xFF20372C), onSurface=Color(0xFFE5F2E9)
+    ) else lightColorScheme(
+        primary=Forest, secondary=Color(0xFF527A66),
+        background=Color(0xFFF0F5F1), surface=Color(0xFFF9FCFA),
+        surfaceVariant=Color(0xFFE5EFE8), onSurface=Color(0xFF17271F)
+    )
     MaterialTheme(colorScheme=scheme) {
       SideEffect {
         (ctx as? Activity)?.window?.let { window ->
@@ -186,9 +218,13 @@ class MainActivity : ComponentActivity() {
       }
       CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(fontFamily=if(lang==Lang.AM) FontFamily.Serif else FontFamily.SansSerif)) {
         Scaffold(
-            topBar={ TopAppBar(title={ Column { Text("Etqen",fontWeight=FontWeight.Bold,fontSize=21.sp); Text(if(lang==Lang.AM)"የኢትዮጵያ ቀን መቁጠሪያ" else "Ethiopian calendar",fontSize=11.sp,color=Muted) } },
-                actions={ IconButton(onClick={lang=if(lang==Lang.AM)Lang.EN else Lang.AM;prefs.edit().putString("lang",lang.name).apply();CalendarNotification.refresh(ctx)}){Icon(Icons.Default.Language,"Language")} }) },
-            bottomBar={ NavigationBar { NavigationBarItem(page==Page.TODAY,{page=Page.TODAY},{Icon(Icons.Default.Home,null)},label={Text(if(lang==Lang.AM)"ዛሬ" else "Today")})
+            containerColor = scheme.background,
+            topBar={ TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = scheme.background.copy(alpha = .88f)),
+                title={ Column { Text("Etqen",fontWeight=FontWeight.Bold,fontSize=22.sp,letterSpacing=(-.4).sp); Text(if(lang==Lang.AM)"የኢትዮጵያ ቀን መቁጠሪያ" else "ETHIOPIAN CALENDAR",fontSize=10.sp,color=Muted,letterSpacing=1.1.sp) } },
+                actions={ IconButton(onClick={lang=if(lang==Lang.AM)Lang.EN else Lang.AM;prefs.edit().putString("lang",lang.name).apply();CalendarNotification.refresh(ctx)}){Icon(Icons.Default.Language,"Language")} }
+            ) },
+            bottomBar={ NavigationBar(containerColor = scheme.surface.copy(alpha = .94f), tonalElevation = 0.dp) { NavigationBarItem(page==Page.TODAY,{page=Page.TODAY},{Icon(Icons.Default.Home,null)},label={Text(if(lang==Lang.AM)"ዛሬ" else "Today")})
                 NavigationBarItem(page==Page.CALENDAR,{page=Page.CALENDAR},{Icon(Icons.Default.CalendarMonth,null)},label={Text(if(lang==Lang.AM)"ቀን መቁጠሪያ" else "Calendar")})
                 NavigationBarItem(page==Page.CONVERT,{page=Page.CONVERT},{Icon(Icons.Default.SwapHoriz,null)},label={Text(if(lang==Lang.AM)"ቀይር" else "Convert")})
                 NavigationBarItem(page==Page.SETTINGS,{page=Page.SETTINGS},{Icon(Icons.Default.Settings,null)},label={Text(if(lang==Lang.AM)"ቅንብሮች" else "Settings")}) } }
@@ -206,11 +242,11 @@ class MainActivity : ComponentActivity() {
     val et=remember(refreshToken) { EtCalendar.today() }
     val greg=remember(refreshToken) { SimpleDateFormat("EEEE, d MMMM yyyy",Locale.getDefault()).format(Date()) }
     val am=lang==Lang.AM; val ctx=LocalContext.current
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(18.dp)) {
-        Surface(color=Forest,shape=RoundedCornerShape(28.dp),modifier=Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(24.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-                Text(if(am)"ዛሬ በኢትዮጵያ ቀን አቆጣጠር" else "TODAY IN THE ETHIOPIAN CALENDAR",color=Color(0xFFBBD8C8),fontSize=11.sp,fontWeight=FontWeight.Bold)
-                Text(EtCalendar.format(et,lang),color=Color.White,fontSize=28.sp,fontWeight=FontWeight.Bold)
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=18.dp, vertical=16.dp),verticalArrangement=Arrangement.spacedBy(18.dp)) {
+        GlassPanel(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(30.dp),dark=true) {
+            Column(Modifier.background(Brush.linearGradient(listOf(Color(0xFF245B46).copy(alpha=.30f), Color.Transparent))).padding(24.dp),verticalArrangement=Arrangement.spacedBy(13.dp)) {
+                Text(if(am)"ዛሬ በኢትዮጵያ ቀን አቆጣጠር" else "TODAY IN THE ETHIOPIAN CALENDAR",color=Color(0xFFBBD8C8),fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.25.sp)
+                Text(EtCalendar.format(et,lang),color=Color.White,fontSize=29.sp,fontWeight=FontWeight.Bold,lineHeight=36.sp)
                 Text(greg,color=Color(0xFFD7E8DE),fontSize=14.sp)
                 HorizontalDivider(color=Color.White.copy(alpha=.2f))
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
@@ -224,8 +260,8 @@ class MainActivity : ComponentActivity() {
             StatCard(if(am)"የወሩ ቀን" else "Day of month",et.day.toString(),Modifier.weight(1f))
             StatCard(if(am)"ወር" else "Month", "${et.month} / 13",Modifier.weight(1f))
         }
-        Surface(color=MaterialTheme.colorScheme.surface,shape=RoundedCornerShape(18.dp)) {
-            Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically) {
+        GlassPanel(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp)) {
+            Row(Modifier.fillMaxWidth().padding(17.dp),verticalAlignment=Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Text(if(am)"ቀኑን አጋራ" else "Share today's date",fontWeight=FontWeight.SemiBold);Text(if(am)"ሁለቱንም ቀኖች አጋራ" else "Share both calendar dates",color=Muted,fontSize=12.sp) }
                 IconButton(onClick={val text="Etqen • ${EtCalendar.format(et,lang)}\n$greg";ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT,text),"Share date"))}) { Icon(Icons.Default.ContentCopy,"Share date") }
             }
@@ -235,7 +271,13 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable private fun StatCard(label:String,value:String,modifier:Modifier=Modifier) {
-    Surface(modifier,color=MaterialTheme.colorScheme.surface,shape=RoundedCornerShape(18.dp)) { Column(Modifier.padding(17.dp)) { Text(label,color=Muted,fontSize=12.sp);Spacer(Modifier.height(8.dp));Text(value,fontSize=23.sp,fontWeight=FontWeight.Bold) } }
+    GlassPanel(modifier=modifier,shape=RoundedCornerShape(22.dp),dark=MaterialTheme.colorScheme.background.red < .1f) {
+        Column(Modifier.padding(18.dp)) {
+            Text(label,color=Muted,fontSize=12.sp)
+            Spacer(Modifier.height(9.dp))
+            Text(value,fontSize=25.sp,fontWeight=FontWeight.Bold,letterSpacing=(-.5).sp)
+        }
+    }
 }
 
 data class CalendarEvent(val titleAm:String,val titleEn:String,val detailAm:String,val detailEn:String,val category:String)
@@ -616,7 +658,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
         Text(if(am)"ቅንብሮች" else "Settings",fontSize=26.sp,fontWeight=FontWeight.Bold)
         Text(if(am)"ገጽታ" else "APPEARANCE",color=Muted,fontSize=11.sp,fontWeight=FontWeight.Bold)
-        Surface(color=MaterialTheme.colorScheme.surface,shape=RoundedCornerShape(20.dp)) {
+        GlassPanel(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp),dark=MaterialTheme.colorScheme.background.red < .1f) {
             Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(if(am)"ጨለማ ገጽታ" else "Dark appearance",fontWeight=FontWeight.SemiBold)
