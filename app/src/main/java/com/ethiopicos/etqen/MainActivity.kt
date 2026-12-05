@@ -483,11 +483,46 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
         }
     }
 
+    val upcomingAppointments = appointments
+        .filter { !it.completed }
+        .map { appointment ->
+            appointment to (AppointmentCalculator.nextOccurrence(appointment, System.currentTimeMillis()) ?: appointment.targetMillis)
+        }
+        .sortedBy { it.second }
+        .take(3)
+
     Column(
         modifier.fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(start=16.dp,end=16.dp,top=88.dp,bottom=108.dp)
     ) {
+        if (upcomingAppointments.isNotEmpty()) {
+            Text(if (am) "ቀጣይ ቀጠሮዎች" else "UPCOMING APPOINTMENTS", fontWeight = FontWeight.Bold, fontSize = 11.sp, color = Muted, letterSpacing = .7.sp, modifier = Modifier.padding(bottom = 7.dp))
+            GlassPanel(Modifier.fillMaxWidth(), RoundedCornerShape(20.dp), dark = MaterialTheme.colorScheme.background.red < .1f) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 5.dp)) {
+                    upcomingAppointments.forEachIndexed { index, pair ->
+                        val (appointment, occurrenceMillis) = pair
+                        val occurrenceDate = EtCalendar.from(Date(occurrenceMillis))
+                        Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(appointment.title, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1)
+                                val timeLabel = appointment.timeMinutes?.let { "%02d:%02d".format(it / 60, it % 60) } ?: if (am) "ቀኑን ሙሉ" else "All day"
+                                Text(EtCalendar.format(occurrenceDate, lang) + " • " + timeLabel, fontSize = 11.sp, color = Muted)
+                                if (appointment.recurrenceIntervalWeeks > 0) Text(if (am) "ተደጋጋሚ" else "Repeats every ${appointment.recurrenceIntervalWeeks} week(s)", fontSize = 10.sp, color = MaterialTheme.colorScheme.primary)
+                            }
+                            TextButton(onClick = {
+                                appointmentScope.launch {
+                                    appointmentRepository.setCompleted(appointment.id, true)
+                                    AppointmentReminders.cancel(context, appointment.id)
+                                }
+                            }) { Text(if (am) "ጨርሷል" else "Done", fontSize = 11.sp) }
+                        }
+                        if (index != upcomingAppointments.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = .14f))
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+        }
         GlassPanel(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(26.dp),dark=MaterialTheme.colorScheme.background.red < .1f) {
             Row(
                 verticalAlignment=Alignment.CenterVertically,
@@ -805,11 +840,22 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                 dayAppointments.forEach { appointment ->
                     HorizontalDivider()
                     Text(appointment.title,fontWeight=FontWeight.Bold,color=Color(0xFF8A55B5))
+                    Text(if (appointment.completed) { if (am) "ተጠናቋል" else "Completed" } else { if (am) "ንቁ" else "Active" }, fontSize = 11.sp, color = if (appointment.completed) Muted else MaterialTheme.colorScheme.primary)
+                    val appointmentTimeLabel = appointment.timeMinutes?.let { "%02d:%02d".format(it / 60, it % 60) } ?: if (am) "ቀኑን ሙሉ" else "All day"
+                    Text("${appointmentTimeLabel} • ${appointment.durationMinutes} min", fontSize = 12.sp, color = Muted)
+                    if (appointment.recurrenceIntervalWeeks > 0) Text(if (am) "በየ${appointment.recurrenceIntervalWeeks} ሳምንቱ ይደገማል" else "Repeats every ${appointment.recurrenceIntervalWeeks} week(s)", fontSize = 12.sp, color = Muted)
                     Text(if(am) "ከ${appointment.weeks} ሳምንት በኋላ" else "After ${appointment.weeks} week(s)",fontSize=12.sp,color=Muted)
                     appointment.weekday?.let { weekday ->
                         Text(if(am) "የሳምንቱ ቀን: ${EtCalendar.daysAm[weekday-1]}" else "Weekday: ${EtCalendar.daysEn[weekday-1]}",fontSize=12.sp,color=Muted)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = {
+                            appointmentScope.launch {
+                                appointmentRepository.setCompleted(appointment.id, !appointment.completed)
+                                if (!appointment.completed) AppointmentReminders.cancel(context, appointment.id)
+                                else AppointmentReminders.schedule(context, appointment.copy(completed = false))
+                            }
+                        }) { Text(if (appointment.completed) { if (am) "እንደገና ክፈት" else "Reopen" } else { if (am) "ጨርሷል" else "Complete" }) }
                         TextButton(onClick = {
                             plannerReference = EtCalendar.from(Date(appointment.referenceMillis))
                             editingAppointment = appointment
