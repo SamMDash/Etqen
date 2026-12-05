@@ -3,6 +3,12 @@ package com.ethiopicos.etqen
 import com.ethiopicos.etqen.core.calendar.EtCalendar
 import com.ethiopicos.etqen.core.calendar.EtDate
 import com.ethiopicos.etqen.core.localization.Lang
+import com.ethiopicos.etqen.core.preferences.AppPreferences
+import com.ethiopicos.etqen.data.appointment.AppointmentRepository
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.emptyPreferences
 
 import android.app.Activity
 import android.content.BroadcastReceiver
@@ -124,6 +130,8 @@ class MainActivity : ComponentActivity() {
 @Composable private fun EtqenApp() {
     val ctx= LocalContext.current
     val prefs= remember { ctx.getSharedPreferences("etqen",0) }
+    val settings by AppPreferences.flow(ctx).collectAsState(initial = emptyPreferences())
+    val settingsScope = rememberCoroutineScope()
     var calendarNotificationEnabled by rememberSaveable { mutableStateOf(prefs.getBoolean("calendar_notification_enabled",false)) }
     var observanceRemindersEnabled by rememberSaveable { mutableStateOf(ObservanceReminders.isEnabled(ctx)) }
     var widgetOpacity by rememberSaveable { mutableIntStateOf(prefs.getInt("widget_background_opacity", 100)) }
@@ -139,6 +147,7 @@ class MainActivity : ComponentActivity() {
         if (!enabled) {
             calendarNotificationEnabled = false
             CalendarNotification.setEnabled(ctx, false)
+            settingsScope.launch { AppPreferences.setCalendarNotification(ctx, false) }
         } else if (Build.VERSION.SDK_INT >= 33 &&
             ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
         ) {
@@ -146,12 +155,14 @@ class MainActivity : ComponentActivity() {
         } else {
             calendarNotificationEnabled = true
             CalendarNotification.setEnabled(ctx, true)
+            settingsScope.launch { AppPreferences.setCalendarNotification(ctx, true) }
         }
     }
     val onObservanceRemindersChange: (Boolean) -> Unit = { enabled ->
         if (!enabled) {
             observanceRemindersEnabled = false
             ObservanceReminders.setEnabled(ctx, false)
+            settingsScope.launch { AppPreferences.setObservanceReminders(ctx, false) }
         } else if (Build.VERSION.SDK_INT >= 33 &&
             ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
         ) {
@@ -159,6 +170,7 @@ class MainActivity : ComponentActivity() {
         } else {
             observanceRemindersEnabled = true
             ObservanceReminders.setEnabled(ctx, true)
+            settingsScope.launch { AppPreferences.setObservanceReminders(ctx, true) }
         }
     }
     var dateRefreshToken by remember { mutableIntStateOf(0) }
@@ -179,6 +191,13 @@ class MainActivity : ComponentActivity() {
     var page by rememberSaveable { mutableStateOf(Page.TODAY) }
     var temporaryDateMarks by remember { mutableStateOf<Set<EtDate>>(emptySet()) }
     var dark by rememberSaveable { mutableStateOf(prefs.getBoolean("dark",false)) }
+    LaunchedEffect(settings) {
+        settings[stringPreferencesKey("lang")]?.let { lang = if (it == "EN") Lang.EN else Lang.AM }
+        settings[booleanPreferencesKey("dark")]?.let { dark = it }
+        settings[intPreferencesKey("widget_background_opacity")]?.let { widgetOpacity = it }
+        settings[booleanPreferencesKey("calendar_notification_enabled")]?.let { calendarNotificationEnabled = it }
+        settings[booleanPreferencesKey("observance_reminders_enabled")]?.let { observanceRemindersEnabled = it }
+    }
     val scheme=if(dark) darkColorScheme(
         primary=Color(0xFFC6D2F2), secondary=Color(0xFFAAB7D7), tertiary=Color(0xFFB9A9D9),
         background=Color(0xFF101116), surface=Color(0xFF191B22),
@@ -214,7 +233,7 @@ class MainActivity : ComponentActivity() {
                 modifier = Modifier.hazeEffect(state = hazeState, style = hazeStyle),
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent),
                 title={ Column { Text("Etqen",fontWeight=FontWeight.Bold,fontSize=22.sp,letterSpacing=(-.4).sp); Text(if(lang==Lang.AM)"የኢትዮጵያ ቀን መቁጠሪያ" else "ETHIOPIAN CALENDAR",fontSize=10.sp,color=Muted,letterSpacing=1.1.sp) } },
-                actions={ IconButton(onClick={lang=if(lang==Lang.AM)Lang.EN else Lang.AM;prefs.edit().putString("lang",lang.name).apply();CalendarNotification.refresh(ctx)}){Icon(Icons.Default.Language,"Language")} }
+                actions={ IconButton(onClick={lang=if(lang==Lang.AM)Lang.EN else Lang.AM;settingsScope.launch { AppPreferences.setLanguage(ctx,lang.name) };CalendarNotification.refresh(ctx)}){Icon(Icons.Default.Language,"Language")} }
             ) },
             bottomBar={ LiquidGlassDock(page=page, onPageSelected={ page=it }, lang=lang, dark=dark, hazeState=hazeState, hazeStyle=hazeStyle) }
         ) { _ ->
@@ -250,7 +269,7 @@ class MainActivity : ComponentActivity() {
                         Page.TODAY -> Today(lang,pageModifier,dateRefreshToken)
                         Page.CALENDAR -> CalendarPage(lang,pageModifier,dateRefreshToken,temporaryDateMarks,{temporaryDateMarks=it})
                         Page.CONVERT -> Converter(lang,pageModifier)
-                        Page.SETTINGS -> SettingsPage(lang,dark,{dark=it;prefs.edit().putBoolean("dark",it).apply()},calendarNotificationEnabled,onCalendarNotificationChange,observanceRemindersEnabled,onObservanceRemindersChange,widgetOpacity,{ value -> widgetOpacity=value; prefs.edit().putInt("widget_background_opacity",value).apply(); WidgetAppearance.refreshAll(ctx) },pageModifier)
+                        Page.SETTINGS -> SettingsPage(lang,dark,{dark=it;settingsScope.launch { AppPreferences.setDark(ctx,it) }},calendarNotificationEnabled,onCalendarNotificationChange,observanceRemindersEnabled,onObservanceRemindersChange,widgetOpacity,{ value -> widgetOpacity=value; settingsScope.launch { AppPreferences.setWidgetOpacity(ctx,value) }; WidgetAppearance.refreshAll(ctx) },pageModifier)
                     }
                 }
             }
@@ -422,7 +441,10 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
     val visibleMonth = remember(monthOffset, today) { monthAtOffset(today, monthOffset) }
     var selected by remember { mutableStateOf<EtDate?>(null) }
     val context = LocalContext.current
-    var appointments by remember { mutableStateOf(AppointmentStore.load(context)) }
+    val appointmentRepository = remember(context) { AppointmentRepository(context) }
+    val appointments by appointmentRepository.observeAll().collectAsState(initial = emptyList())
+    val appointmentScope = rememberCoroutineScope()
+    LaunchedEffect(appointmentRepository) { appointmentRepository.importLegacyIfNeeded() }
     var showAppointmentPlanner by remember { mutableStateOf(false) }
     var plannerReference by remember { mutableStateOf(today) }
     var cardToShare by remember { mutableStateOf<Uri?>(null) }
@@ -634,8 +656,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                         Text(if(am) "የሳምንቱ ቀን: ${EtCalendar.daysAm[weekday-1]}" else "Weekday: ${EtCalendar.daysEn[weekday-1]}",fontSize=12.sp,color=Muted)
                     }
                     TextButton(onClick={
-                        appointments=appointments.filterNot { it.id==appointment.id }
-                        AppointmentStore.save(context,appointments)
+                        appointmentScope.launch { appointmentRepository.delete(appointment.id) }
                     }) { Text(if(am)"ቀጠሮውን ሰርዝ" else "Delete appointment",color=MaterialTheme.colorScheme.error) }
                 }
                 if (isTemporarilyMarked || dayAppointments.isNotEmpty()) {
@@ -728,9 +749,11 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                 cardToShare=uri
                 showAppointmentPlanner=false
             },
-            onSaved={
-                appointments=AppointmentStore.load(context)
-                showAppointmentPlanner=false
+            onSaved={ appointment ->
+                appointmentScope.launch {
+                    appointmentRepository.save(appointment)
+                    showAppointmentPlanner=false
+                }
             }
         )
     }
