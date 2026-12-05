@@ -14,8 +14,56 @@ data class EtDate(val year: Int, val month: Int, val day: Int) {
         require(month in 1..13) { "Ethiopian month must be between 1 and 13" }
         require(day in 1..monthLength(year, month)) { "Invalid day for Ethiopian month" }
     }
+
+    /** Adds or subtracts civil days without relying on device time-zone state. */
+    fun plusDays(days: Int): EtDate {
+        if (days == 0) return this
+        var y = year
+        var m = month
+        var d = day
+        var remaining = kotlin.math.abs(days.toLong())
+
+        if (days > 0) {
+            while (remaining > 0) {
+                val available = (monthLength(y, m) - d).toLong()
+                if (remaining <= available) return EtDate(y, m, d + remaining.toInt())
+                remaining -= available + 1
+                if (m == 13) {
+                    check(y < Int.MAX_VALUE) { "Ethiopian year overflow" }
+                    y++
+                    m = 1
+                } else {
+                    m++
+                }
+                d = 1
+            }
+        } else {
+            while (remaining > 0) {
+                val available = (d - 1).toLong()
+                if (remaining <= available) return EtDate(y, m, d - remaining.toInt())
+                remaining -= available + 1
+                if (m == 1) {
+                    check(y > 1) { "Ethiopian year must remain positive" }
+                    y--
+                    m = 13
+                } else {
+                    m--
+                }
+                d = monthLength(y, m)
+            }
+        }
+        return EtDate(y, m, d)
+    }
+
     companion object {
-        fun leap(year: Int): Boolean = Math.floorMod(year + 1, 4) == 0
+        /** Ethiopian leap years are years congruent to 3 modulo 4. */
+        fun leap(year: Int): Boolean = Math.floorMod(year, 4) == 3
+
+        fun daysInYear(year: Int): Int {
+            require(year > 0) { "Ethiopian year must be positive" }
+            return if (leap(year)) 366 else 365
+        }
+
         fun monthLength(year: Int, month: Int): Int = when (month) {
             in 1..12 -> 30
             13 -> if (leap(year)) 6 else 5
@@ -32,11 +80,13 @@ object EtCalendar {
     val monthsEn = listOf("Meskerem","Tikimt","Hidar","Tahsas","Tir","Yekatit","Megabit","Miyazya","Ginbot","Sene","Hamle","Nehasse","Pagume")
     val daysAm = listOf("እሑድ","ሰኞ","ማክሰኞ","ረቡዕ","ሐሙስ","ዓርብ","ቅዳሜ")
     val daysEn = listOf("Sun","Mon","Tue","Wed","Thu","Fri","Sat")
+
     fun from(date: Date): EtDate {
         val c = EthiopicCalendar(zone, locale)
         c.timeInMillis = date.time
         return EtDate(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH))
     }
+
     fun to(date: EtDate): Date {
         val c = EthiopicCalendar(zone, locale)
         c.isLenient = false
@@ -47,9 +97,11 @@ object EtCalendar {
         c.set(Calendar.HOUR_OF_DAY, 12)
         return Date(c.timeInMillis)
     }
+
     fun today(): EtDate = from(Date())
     fun month(date: EtDate, lang: Lang): String = (if (lang == Lang.AM) monthsAm else monthsEn)[date.month - 1]
     fun format(date: EtDate, lang: Lang): String = "${date.day} ${month(date, lang)} ${date.year}"
+
     fun firstDay(year: Int, month: Int): Int {
         val c = Calendar.getInstance(java.util.TimeZone.getTimeZone("Africa/Addis_Ababa"))
         c.time = to(EtDate(year, month, 1))
