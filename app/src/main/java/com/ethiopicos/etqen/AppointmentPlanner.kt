@@ -81,7 +81,7 @@ object AppointmentCalculator {
         if (intervalWeeks <= 0 && !allowOneTime) return null
         val zone = TimeZone.getTimeZone("Africa/Addis_Ababa")
         val baseDate = Calendar.getInstance(zone).apply {
-            time = EtCalendar.to(appointment.targetDate)
+            timeInMillis = appointment.targetMillis
             set(Calendar.HOUR_OF_DAY, 12)
             set(Calendar.MINUTE, 0)
             set(Calendar.SECOND, 0)
