@@ -462,7 +462,10 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
     val appointmentRepository = remember(context) { AppointmentRepository(context) }
     val appointments by appointmentRepository.observeAll().collectAsState(initial = emptyList())
     val appointmentScope = rememberCoroutineScope()
-    LaunchedEffect(appointmentRepository) { appointmentRepository.importLegacyIfNeeded() }
+    LaunchedEffect(appointmentRepository) {
+        appointmentRepository.importLegacyIfNeeded()
+        AppointmentReminders.scheduleAll(context)
+    }
     var showAppointmentPlanner by remember { mutableStateOf(false) }
     var editingAppointment by remember { mutableStateOf<PlannedAppointment?>(null) }
     var plannerReference by remember { mutableStateOf(today) }
@@ -811,7 +814,10 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                             selected = null
                         }) { Text(if (am) "አስተካክል" else "Edit") }
                         TextButton(onClick={
-                            appointmentScope.launch { appointmentRepository.delete(appointment.id) }
+                            appointmentScope.launch {
+                                appointmentRepository.delete(appointment.id)
+                                AppointmentReminders.cancel(context, appointment.id)
+                            }
                         }) { Text(if(am)"ቀጠሮውን ሰርዝ" else "Delete",color=MaterialTheme.colorScheme.error) }
                     }
                 }
@@ -909,6 +915,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
             onSaved={ appointment ->
                 appointmentScope.launch {
                     appointmentRepository.save(appointment)
+                    AppointmentReminders.schedule(context, appointment)
                     showAppointmentPlanner=false
                     editingAppointment=null
                 }
