@@ -177,10 +177,10 @@ import java.util.Locale
             Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
                 Text(if(am)"ቀጠሮዎችንና ቅንብሮችን ወደ ፋይል ያስቀምጡ ወይም ከምትኬ ይመልሱ።" else "Export your appointments and app preferences to a file, or restore them from a backup.",fontSize=12.sp,color=Muted)
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(onClick=onExportBackup,modifier=Modifier.weight(1f)) {
+                    OutlinedButton(onClick=onExportBackup,modifier=Modifier.weight(1f).liquidGlassControl(MaterialTheme.colorScheme.background.red < .1f, RoundedCornerShape(16.dp), 0.07f)) {
                         Text(if(am)"ምትኬ አውጣ" else "Export backup")
                     }
-                    Button(onClick=onImportBackup,modifier=Modifier.weight(1f)) {
+                    Button(onClick=onImportBackup,modifier=Modifier.weight(1f).liquidGlassControl(MaterialTheme.colorScheme.background.red < .1f, RoundedCornerShape(16.dp), 0.07f),colors=ButtonDefaults.buttonColors(containerColor=MaterialTheme.colorScheme.primary.copy(alpha=0.16f),contentColor=MaterialTheme.colorScheme.onSurface)) {
                         Text(if(am)"ምትኬ መልስ" else "Import backup")
                     }
                 }
