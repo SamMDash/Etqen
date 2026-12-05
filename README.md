@@ -11,6 +11,8 @@ Etqen is an offline-first Android application for viewing and converting Ethiopi
 - Four purpose-built home-screen widgets: dual-date at-a-glance, full month overview, next-observance countdown, and a large today-date tile
 - Resizable widget metadata and a custom Ethiopian-inspired launcher icon
 - Bidirectional Gregorian/Ethiopian date conversion
+- Persistent appointments stored in Room, with live calendar updates and safe one-time import from the previous JSON store
+- Preferences DataStore for language, theme, widget opacity and notification settings, with compatibility mirrors for existing widgets and receivers
 - Amharic and English month/weekday labels
 - Light and dark appearance
 - Amharic typography fallback and system sans-serif for English
@@ -30,6 +32,14 @@ Requires JDK 17 and Android SDK Platform 35.
 GitHub Actions validates pull requests targeting `main` and supports manual workflow dispatch. Pull-request validation runs JVM unit tests, compiles the Android instrumentation-test APK, and builds a release APK; it uploads the APKs as a workflow artifact without publishing a release. The instrumentation suite can be executed on a connected Android device or a booted emulator with `./gradlew :app:connectedDebugAndroidTest`. Commits to `main` do not automatically trigger builds or releases. To create a release, open **Actions → Android build and APK release → Run workflow**, enter a unique version such as `v1.2.0`, and leave **Publish a GitHub Release** disabled to build an artifact only. Enable that option only when you intentionally want to publish the APKs as a GitHub Release. The APK version name and release asset filenames use the selected version. Release builds are split into ARM64 and ARMv7 APKs rather than a larger universal package; install the ARM64 build on most modern Android phones. Reusing an existing release tag will fail rather than overwrite a previous version.
 
 The workflow signs the release APK with the standard debug signing configuration for convenient testing. **Do not distribute this build as a production Play Store release.** Configure a protected production signing key before publishing.
+
+## Persistence architecture
+
+Room is the source of truth for planned appointments. The first launch after upgrading imports existing `planned_appointments` JSON records into the Room database in a transaction. The legacy value is retained, and the migration marker is written only after the database transaction succeeds. Malformed legacy records stop the import rather than being silently discarded.
+
+Preferences DataStore is used for language, dark appearance, widget opacity, and notification preferences. Existing SharedPreferences keys are intentionally preserved and mirrored because current widget providers and broadcast receivers still read them. This avoids disabling scheduled notifications or changing widget appearance during the storage migration.
+
+The Room database currently uses schema version 1. Future schema changes must include explicit Room migrations; destructive migration is not enabled.
 
 ## System integration boundary
 A normal third-party Android app cannot change date formatting inside arbitrary apps, Android SystemUI, the lock screen, or Samsung One UI. Etqen provides its own dual-date UI and conversion functionality. Deeper system-wide replacement requires privileged framework/OEM integration and is a separately scoped project.
