@@ -138,10 +138,12 @@ class MainActivity : ComponentActivity() {
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         calendarNotificationEnabled = granted
         CalendarNotification.setEnabled(ctx, granted)
+        settingsScope.launch { AppPreferences.setCalendarNotification(ctx, granted) }
     }
     val reminderPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         observanceRemindersEnabled = granted
         ObservanceReminders.setEnabled(ctx, granted)
+        settingsScope.launch { AppPreferences.setObservanceReminders(ctx, granted) }
     }
     val onCalendarNotificationChange: (Boolean) -> Unit = { enabled ->
         if (!enabled) {
