@@ -19,8 +19,12 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.pager.HorizontalPager
@@ -224,10 +228,7 @@ class MainActivity : ComponentActivity() {
                 title={ Column { Text("Etqen",fontWeight=FontWeight.Bold,fontSize=22.sp,letterSpacing=(-.4).sp); Text(if(lang==Lang.AM)"የኢትዮጵያ ቀን መቁጠሪያ" else "ETHIOPIAN CALENDAR",fontSize=10.sp,color=Muted,letterSpacing=1.1.sp) } },
                 actions={ IconButton(onClick={lang=if(lang==Lang.AM)Lang.EN else Lang.AM;prefs.edit().putString("lang",lang.name).apply();CalendarNotification.refresh(ctx)}){Icon(Icons.Default.Language,"Language")} }
             ) },
-            bottomBar={ NavigationBar(containerColor = scheme.surface.copy(alpha = .94f), tonalElevation = 0.dp) { NavigationBarItem(page==Page.TODAY,{page=Page.TODAY},{Icon(Icons.Default.Home,null)},label={Text(if(lang==Lang.AM)"ዛሬ" else "Today")})
-                NavigationBarItem(page==Page.CALENDAR,{page=Page.CALENDAR},{Icon(Icons.Default.CalendarMonth,null)},label={Text(if(lang==Lang.AM)"ቀን መቁጠሪያ" else "Calendar")})
-                NavigationBarItem(page==Page.CONVERT,{page=Page.CONVERT},{Icon(Icons.Default.SwapHoriz,null)},label={Text(if(lang==Lang.AM)"ቀይር" else "Convert")})
-                NavigationBarItem(page==Page.SETTINGS,{page=Page.SETTINGS},{Icon(Icons.Default.Settings,null)},label={Text(if(lang==Lang.AM)"ቅንብሮች" else "Settings")}) } }
+            bottomBar={ LiquidGlassDock(page=page, onPageSelected={ page=it }, lang=lang, dark=dark) }
         ) { pad -> when(page) {
             Page.TODAY -> Today(lang,Modifier.padding(pad),dateRefreshToken)
             Page.CALENDAR -> CalendarPage(lang,Modifier.padding(pad),dateRefreshToken,temporaryDateMarks,{temporaryDateMarks=it})
@@ -235,6 +236,100 @@ class MainActivity : ComponentActivity() {
             Page.SETTINGS -> SettingsPage(lang,dark,{dark=it;prefs.edit().putBoolean("dark",it).apply()},calendarNotificationEnabled,onCalendarNotificationChange,observanceRemindersEnabled,onObservanceRemindersChange,widgetOpacity,{ value -> widgetOpacity=value; prefs.edit().putInt("widget_background_opacity",value).apply(); WidgetAppearance.refreshAll(ctx) },Modifier.padding(pad))
         } }
       }
+    }
+}
+
+@Composable
+private fun LiquidGlassDock(
+    page: Page,
+    onPageSelected: (Page) -> Unit,
+    lang: Lang,
+    dark: Boolean
+) {
+    val shape = RoundedCornerShape(28.dp)
+    val dockTop = if (dark) Color(0xFF29483B).copy(alpha = .88f) else Color.White.copy(alpha = .86f)
+    val dockBottom = if (dark) Color(0xFF10251D).copy(alpha = .94f) else Color(0xFFE5F0E9).copy(alpha = .90f)
+    val edge = if (dark) Color.White.copy(alpha = .22f) else Color.White.copy(alpha = .96f)
+    val inactive = if (dark) Color(0xFFB8CFC2) else Color(0xFF60766A)
+    val active = if (dark) Color(0xFFE6FFF0) else Forest
+    val items = listOf(
+        Triple(Page.TODAY, Icons.Default.Home, if (lang == Lang.AM) "ዛሬ" else "Today"),
+        Triple(Page.CALENDAR, Icons.Default.CalendarMonth, if (lang == Lang.AM) "ቀን መቁጠሪያ" else "Calendar"),
+        Triple(Page.CONVERT, Icons.Default.SwapHoriz, if (lang == Lang.AM) "ቀይር" else "Convert"),
+        Triple(Page.SETTINGS, Icons.Default.Settings, if (lang == Lang.AM) "ቅንብሮች" else "Settings")
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(72.dp)
+                .shadow(20.dp, shape, clip = false)
+                .clip(shape)
+                .background(Brush.verticalGradient(listOf(dockTop, dockBottom)))
+                .border(
+                    BorderStroke(1.dp, Brush.verticalGradient(listOf(edge, edge.copy(alpha = if (dark) .10f else .48f)))),
+                    shape
+                )
+                .padding(horizontal = 7.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            items.forEach { (destination, icon, label) ->
+                val selected = page == destination
+                val selectedColor by animateColorAsState(
+                    targetValue = if (selected) {
+                        if (dark) Color(0xFFB6E6CB).copy(alpha = .22f) else Color(0xFFB9DCC8).copy(alpha = .48f)
+                    } else Color.Transparent,
+                    animationSpec = spring(dampingRatio = .78f, stiffness = 480f),
+                    label = "dock-selection"
+                )
+                val iconSize by animateDpAsState(
+                    targetValue = if (selected) 25.dp else 23.dp,
+                    animationSpec = spring(dampingRatio = .72f, stiffness = 500f),
+                    label = "dock-icon-size"
+                )
+                val tint by animateColorAsState(
+                    targetValue = if (selected) active else inactive,
+                    animationSpec = spring(stiffness = 500f),
+                    label = "dock-icon-tint"
+                )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(selectedColor)
+                        .clickable { onPageSelected(destination) }
+                        .padding(horizontal = 2.dp, vertical = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = label,
+                        tint = tint,
+                        modifier = Modifier.size(iconSize)
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = label,
+                        color = tint,
+                        fontSize = 9.sp,
+                        lineHeight = 11.sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
     }
 }
 
