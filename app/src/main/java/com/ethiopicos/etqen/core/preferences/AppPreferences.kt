@@ -9,9 +9,18 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 private val Context.etqenSettingsDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "etqen_settings"
+)
+
+data class BackupPreferences(
+    val language: String,
+    val dark: Boolean,
+    val widgetOpacity: Int,
+    val calendarNotificationEnabled: Boolean,
+    val observanceRemindersEnabled: Boolean
 )
 
 object AppPreferences {
@@ -23,6 +32,38 @@ object AppPreferences {
     private val migrationCompleteKey = booleanPreferencesKey("legacy_shared_preferences_migrated")
 
     fun flow(context: Context): Flow<Preferences> = context.etqenSettingsDataStore.data
+
+    suspend fun backupSnapshot(context: Context): BackupPreferences {
+        val stored = context.etqenSettingsDataStore.data.first()
+        val legacy = context.getSharedPreferences("etqen", Context.MODE_PRIVATE)
+        return BackupPreferences(
+            language = stored[languageKey] ?: legacy.getString("lang", "AM") ?: "AM",
+            dark = stored[darkKey] ?: legacy.getBoolean("dark", false),
+            widgetOpacity = (stored[widgetOpacityKey] ?: legacy.getInt("widget_background_opacity", 100)).coerceIn(0, 100),
+            calendarNotificationEnabled = stored[calendarNotificationKey] ?: legacy.getBoolean("calendar_notification_enabled", false),
+            observanceRemindersEnabled = stored[observanceRemindersKey] ?: legacy.getBoolean("observance_reminders_enabled", false)
+        )
+    }
+
+    suspend fun restoreBackup(context: Context, backup: BackupPreferences) {
+        val safeLanguage = backup.language.takeIf { it == "AM" || it == "EN" } ?: "AM"
+        val safeOpacity = backup.widgetOpacity.coerceIn(0, 100)
+        context.etqenSettingsDataStore.edit { stored ->
+            stored[languageKey] = safeLanguage
+            stored[darkKey] = backup.dark
+            stored[widgetOpacityKey] = safeOpacity
+            stored[calendarNotificationKey] = backup.calendarNotificationEnabled
+            stored[observanceRemindersKey] = backup.observanceRemindersEnabled
+            stored[migrationCompleteKey] = true
+        }
+        context.getSharedPreferences("etqen", Context.MODE_PRIVATE).edit()
+            .putString("lang", safeLanguage)
+            .putBoolean("dark", backup.dark)
+            .putInt("widget_background_opacity", safeOpacity)
+            .putBoolean("calendar_notification_enabled", backup.calendarNotificationEnabled)
+            .putBoolean("observance_reminders_enabled", backup.observanceRemindersEnabled)
+            .apply()
+    }
 
     /**
      * Copies only known settings into DataStore without deleting or modifying
