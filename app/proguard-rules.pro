@@ -1,0 +1,1 @@
+-keep class com.ethiopicos.etqen.widget.** extends android.appwidget.AppWidgetProvider { *; }
