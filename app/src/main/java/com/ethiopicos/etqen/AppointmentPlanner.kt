@@ -70,23 +70,54 @@ object AppointmentCalculator {
         else elapsedDays % (intervalWeeks.toLong() * 7L) == 0L
     }
 
-    fun nextOccurrence(appointment: PlannedAppointment, afterMillis: Long): Long? {
+    private fun nextOccurrenceDate(
+        appointment: PlannedAppointment,
+        thresholdMillis: Long,
+        leadMinutes: Int,
+        allowOneTime: Boolean
+    ): Long? {
+        if (appointment.completed) return null
         val intervalWeeks = appointment.recurrenceIntervalWeeks
-        if (intervalWeeks <= 0 || appointment.completed) return null
+        if (intervalWeeks <= 0 && !allowOneTime) return null
         val zone = TimeZone.getTimeZone("Africa/Addis_Ababa")
-        val base = Calendar.getInstance(zone).apply {
-            timeInMillis = appointment.targetMillis
+        val baseDate = Calendar.getInstance(zone).apply {
+            time = EtCalendar.to(appointment.targetDate)
+            set(Calendar.HOUR_OF_DAY, 12)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val eventStart = (baseDate.clone() as Calendar).apply {
             val minutes = appointment.timeMinutes
             set(Calendar.HOUR_OF_DAY, if (minutes == null) 8 else minutes / 60)
             set(Calendar.MINUTE, if (minutes == null) 0 else minutes % 60)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
         }.timeInMillis
-        val intervalMillis = intervalWeeks.toLong() * 7L * 24L * 60L * 60L * 1000L
-        if (afterMillis < base) return appointment.targetMillis
-        val elapsed = afterMillis - base
-        val occurrencesPassed = elapsed / intervalMillis + 1L
-        return appointment.targetMillis + occurrencesPassed * intervalMillis
+        val reminderTrigger = eventStart - leadMinutes.toLong() * 60_000L
+        if (reminderTrigger > thresholdMillis || intervalWeeks <= 0) {
+            return if (reminderTrigger > thresholdMillis) baseDate.timeInMillis else null
+        }
+        val intervalDays = intervalWeeks.toLong() * 7L
+        val intervalMillis = intervalDays * 24L * 60L * 60L * 1000L
+        val elapsed = thresholdMillis - reminderTrigger
+        val occurrenceIndex = elapsed / intervalMillis + 1L
+        val daysToAdvance = (occurrenceIndex * intervalDays).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        return (baseDate.clone() as Calendar).apply {
+            add(Calendar.DAY_OF_YEAR, daysToAdvance)
+        }.timeInMillis
+    }
+
+    /** Returns the next recurring event date whose scheduled start is after [afterMillis]. */
+    fun nextOccurrence(appointment: PlannedAppointment, afterMillis: Long): Long? =
+        nextOccurrenceDate(appointment, afterMillis, leadMinutes = 0, allowOneTime = false)
+
+    /** Returns the next event date whose reminder trigger has not yet passed. */
+    fun nextReminderOccurrence(
+        appointment: PlannedAppointment,
+        nowMillis: Long,
+        leadMinutes: Int
+    ): Long? {
+        require(leadMinutes >= 0) { "Reminder lead time cannot be negative" }
+        return nextOccurrenceDate(appointment, nowMillis, leadMinutes, allowOneTime = true)
     }
 
     fun calculate(reference: EtDate, weeks: Int, weekday: Int?): Date {
