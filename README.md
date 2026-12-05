@@ -66,3 +66,6 @@ English uses the Android system sans-serif family. Amharic currently uses the pl
 
 ## Widgets
 The app provides five home-screen widget providers: the dual-date glance card, compact date, month calendar, next-observance countdown, and large today-date tile. Their shared provider behavior and launcher-specific resize affordances are documented by the widget metadata. Widget refresh intervals and actual resize affordances are controlled partly by Android launchers. Android launchers control the actual resize affordance; the providers declare horizontal/vertical resize support and minimum resize dimensions. Some launchers may restrict resizing independently of the app.
+
+
+<!-- Temporary CI validation marker; remove with validation branch. -->
