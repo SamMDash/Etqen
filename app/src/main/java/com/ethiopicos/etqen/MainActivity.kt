@@ -449,6 +449,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
     val appointmentScope = rememberCoroutineScope()
     LaunchedEffect(appointmentRepository) { appointmentRepository.importLegacyIfNeeded() }
     var showAppointmentPlanner by remember { mutableStateOf(false) }
+    var editingAppointment by remember { mutableStateOf<PlannedAppointment?>(null) }
     var plannerReference by remember { mutableStateOf(today) }
     var cardToShare by remember { mutableStateOf<Uri?>(null) }
     val createCard: (List<PlannedAppointment>) -> Unit = { items ->
@@ -658,9 +659,17 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                     appointment.weekday?.let { weekday ->
                         Text(if(am) "የሳምንቱ ቀን: ${EtCalendar.daysAm[weekday-1]}" else "Weekday: ${EtCalendar.daysEn[weekday-1]}",fontSize=12.sp,color=Muted)
                     }
-                    TextButton(onClick={
-                        appointmentScope.launch { appointmentRepository.delete(appointment.id) }
-                    }) { Text(if(am)"ቀጠሮውን ሰርዝ" else "Delete appointment",color=MaterialTheme.colorScheme.error) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = {
+                            plannerReference = EtCalendar.from(Date(appointment.referenceMillis))
+                            editingAppointment = appointment
+                            showAppointmentPlanner = true
+                            selected = null
+                        }) { Text(if (am) "አስተካክል" else "Edit") }
+                        TextButton(onClick={
+                            appointmentScope.launch { appointmentRepository.delete(appointment.id) }
+                        }) { Text(if(am)"ቀጠሮውን ሰርዝ" else "Delete",color=MaterialTheme.colorScheme.error) }
+                    }
                 }
                 if (isTemporarilyMarked || dayAppointments.isNotEmpty()) {
                     TextButton(onClick = {
@@ -743,7 +752,8 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
         AppointmentPlannerDialog(
             lang=lang,
             initialReferenceDate=plannerReference,
-            onDismiss={showAppointmentPlanner=false},
+            initialAppointment=editingAppointment,
+            onDismiss={showAppointmentPlanner=false; editingAppointment=null},
             onTemporaryMark={date ->
                 onTemporaryMarksChange(temporaryMarks + date)
                 showAppointmentPlanner=false
@@ -756,6 +766,7 @@ private fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                 appointmentScope.launch {
                     appointmentRepository.save(appointment)
                     showAppointmentPlanner=false
+                    editingAppointment=null
                 }
             }
         )
