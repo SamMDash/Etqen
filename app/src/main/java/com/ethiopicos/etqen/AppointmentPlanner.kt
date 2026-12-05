@@ -49,7 +49,8 @@ data class PlannedAppointment(
     val referenceMillis: Long,
     val weeks: Int,
     val weekday: Int?,
-    val targetMillis: Long
+    val targetMillis: Long,
+    val reminderMinutesBefore: Int? = null
 ) {
     val targetDate: EtDate get() = EtCalendar.from(Date(targetMillis))
 }
@@ -92,6 +93,17 @@ fun AppointmentPlannerDialog(
     }
     var showReferencePicker by remember { mutableStateOf(false) }
     var weekdayMenuExpanded by remember { mutableStateOf(false) }
+    var reminderMinutesBefore by remember { mutableStateOf(initialAppointment?.reminderMinutesBefore ?: 60) }
+    var reminderMenuExpanded by remember { mutableStateOf(false) }
+    val reminderOptions = listOf(null, 0, 15, 60, 1440)
+    fun reminderLabel(minutes: Int?): String = when (minutes) {
+        null -> if (am) "ማሳሰቢያ የለም" else "No reminder"
+        0 -> if (am) "በቀጠሮው ቀን 8:00 ጠዋት" else "On appointment day at 8:00 AM"
+        15 -> if (am) "15 ደቂቃ በፊት" else "15 minutes before"
+        60 -> if (am) "1 ሰዓት በፊት" else "1 hour before"
+        1440 -> if (am) "1 ቀን በፊት" else "1 day before"
+        else -> "${minutes} min"
+    }
     val weekdays = listOf(
         Calendar.SUNDAY to if (am) "እሑድ" else "Sunday",
         Calendar.MONDAY to if (am) "ሰኞ" else "Monday",
@@ -138,6 +150,20 @@ fun AppointmentPlannerDialog(
                     singleLine = true,
                     isError = !validWeeks
                 )
+                Text(if (am) "የማሳሰቢያ ጊዜ" else "Reminder")
+                androidx.compose.foundation.layout.Box {
+                    TextButton(onClick = { reminderMenuExpanded = true }) {
+                        Text(reminderLabel(reminderMinutesBefore))
+                    }
+                    DropdownMenu(expanded = reminderMenuExpanded, onDismissRequest = { reminderMenuExpanded = false }) {
+                        reminderOptions.forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(reminderLabel(option)) },
+                                onClick = { reminderMinutesBefore = option; reminderMenuExpanded = false }
+                            )
+                        }
+                    }
+                }
                 Text(if (am) "የሳምንቱ ቀን (አማራጭ)" else "Weekday (optional)")
                 androidx.compose.foundation.layout.Box {
                     TextButton(onClick = { weekdayMenuExpanded = true }) {
@@ -222,7 +248,8 @@ fun AppointmentPlannerDialog(
                             referenceMillis = referenceMillis,
                             weeks = parsedWeeks,
                             weekday = weekday,
-                            targetMillis = targetDate.time
+                            targetMillis = targetDate.time,
+                            reminderMinutesBefore = reminderMinutesBefore
                         )
                         onSaved(appointment)
                     },
