@@ -37,8 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import org.json.JSONArray
-import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -122,7 +120,7 @@ fun AppointmentPlannerDialog(
     onDismiss: () -> Unit,
     onTemporaryMark: (EtDate) -> Unit,
     onCardSaved: (Uri) -> Unit,
-    onSaved: () -> Unit
+    onSaved: (PlannedAppointment) -> Unit
 ) {
     val context = LocalContext.current
     val am = lang == Lang.AM
@@ -264,8 +262,7 @@ fun AppointmentPlannerDialog(
                             weekday = weekday,
                             targetMillis = targetDate.time
                         )
-                        AppointmentStore.save(context, AppointmentStore.load(context) + appointment)
-                        onSaved()
+                        onSaved(appointment)
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) { Text(if (am) "በቋሚነት አስቀምጥ" else "Save permanently") }
