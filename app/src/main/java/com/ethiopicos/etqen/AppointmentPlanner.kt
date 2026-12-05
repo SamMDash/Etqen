@@ -93,7 +93,7 @@ fun AppointmentPlannerDialog(
     }
     var showReferencePicker by remember { mutableStateOf(false) }
     var weekdayMenuExpanded by remember { mutableStateOf(false) }
-    var reminderMinutesBefore by remember { mutableStateOf(initialAppointment?.reminderMinutesBefore ?: 60) }
+    var reminderMinutesBefore by remember { mutableStateOf(initialAppointment?.reminderMinutesBefore ?: if (initialAppointment == null) 60 else null) }
     var reminderMenuExpanded by remember { mutableStateOf(false) }
     val reminderOptions = listOf(null, 0, 15, 60, 1440)
     fun reminderLabel(minutes: Int?): String = when (minutes) {
