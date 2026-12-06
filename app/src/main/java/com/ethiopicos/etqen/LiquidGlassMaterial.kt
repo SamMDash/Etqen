@@ -232,10 +232,10 @@ internal fun Modifier.liquidGlassChrome(
         shape = { shape },
         effects = {
             vibrancy()
-            blur(if (dark) 1.4f.dp.toPx() else 1.1f.dp.toPx())
+            blur(if (dark) 4.8f.dp.toPx() else 4.0f.dp.toPx())
             lens(
-                refractionHeight = (15f + press.value * 9f + scroll * 3f).dp.toPx(),
-                refractionAmount = (28f + press.value * 16f + scroll * 7f).dp.toPx(),
+                refractionHeight = (9f + press.value * 7f + scroll * 2f).dp.toPx(),
+                refractionAmount = (17f + press.value * 12f + scroll * 5f).dp.toPx(),
                 depthEffect = true,
                 chromaticAberration = true
             )
@@ -245,8 +245,8 @@ internal fun Modifier.liquidGlassChrome(
         },
         onDrawSurface = {
             drawRect(
-                if (dark) Color(0xFF171C27).copy(alpha = tintAlpha + 0.035f)
-                else Color(0xFFF8FBFF).copy(alpha = tintAlpha)
+                if (dark) Color(0xFF171C27).copy(alpha = tintAlpha * 0.72f)
+                else Color(0xFFF8FBFF).copy(alpha = tintAlpha * 0.62f)
             )
         },
         onDrawFront = {
@@ -260,9 +260,26 @@ internal fun Modifier.liquidGlassChrome(
                     radius = size.minDimension * 0.95f
                 )
             )
+            // Broad, low-energy reflection gives the surface a curved specular
+            // response without turning the whole control into a white tile.
             drawRoundRect(
-                color = Color.White.copy(alpha = if (dark) 0.20f else 0.46f),
-                style = Stroke(width = 0.9f.dp.toPx())
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = if (dark) 0.20f else 0.34f),
+                        Color.White.copy(alpha = if (dark) 0.035f else 0.07f),
+                        Color.Transparent,
+                        Color.Black.copy(alpha = if (dark) 0.10f else 0.025f)
+                    )
+                )
+            )
+            // A crisp upper rim and a softer lower rim create perceived thickness.
+            drawRoundRect(
+                color = Color.White.copy(alpha = if (dark) 0.24f else 0.40f),
+                style = Stroke(width = 1.05f.dp.toPx())
+            )
+            drawRoundRect(
+                color = Color.Black.copy(alpha = if (dark) 0.16f else 0.045f),
+                style = Stroke(width = 0.55f.dp.toPx())
             )
         },
         layerBlock = {
