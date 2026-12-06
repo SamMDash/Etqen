@@ -106,13 +106,9 @@ internal fun GlassPanel(
     dark: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    LiquidGlassSurface(
-        modifier = modifier,
-        shape = shape,
-        dark = dark,
-        backdrop = LocalGlassBackdrop.current,
-        content = content
-    )
+    // Content groups are intentionally unboxed: the screen itself is the continuous
+    // canvas. Reserve refractive glass for floating navigation and tactile controls.
+    Column(modifier = modifier, content = content)
 }
 
 
@@ -327,12 +323,12 @@ class MainActivity : ComponentActivity() {
         Scaffold(
             containerColor = scheme.background,
             topBar={ TopAppBar(
-                modifier = Modifier.liquidGlassChrome(backdrop = chromeBackdrop, dark = dark, shape = RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp), tintAlpha = 0.10f),
+                modifier = Modifier.background(scheme.background),
                 // The Backdrop renderer supplies the live glass; Material3 must stay transparent
                 // so it cannot paint an opaque surface over the sampled page content.
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                    scrolledContainerColor = Color.Transparent,
+                    containerColor = scheme.background,
+                    scrolledContainerColor = scheme.background,
                     navigationIconContentColor = scheme.onBackground,
                     titleContentColor = scheme.onBackground,
                     actionIconContentColor = scheme.onBackground
