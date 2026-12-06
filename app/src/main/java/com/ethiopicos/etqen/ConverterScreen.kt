@@ -110,7 +110,7 @@ import java.util.Locale
         focusedLabelColor = MaterialTheme.colorScheme.primary
     )
     Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 88.dp, bottom = 108.dp),
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 20.dp, bottom = 108.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
