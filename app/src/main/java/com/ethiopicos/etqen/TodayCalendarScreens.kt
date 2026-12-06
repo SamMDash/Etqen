@@ -95,16 +95,16 @@ import java.util.Locale
     val et=remember(refreshToken) { EtCalendar.today() }
     val greg=remember(refreshToken) { SimpleDateFormat("EEEE, d MMMM yyyy",Locale.getDefault()).format(Date()) }
     val am=lang==Lang.AM; val ctx=LocalContext.current
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start=18.dp, end=18.dp, top=88.dp, bottom=108.dp),verticalArrangement=Arrangement.spacedBy(18.dp)) {
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start=18.dp, end=18.dp, top=20.dp, bottom=108.dp),verticalArrangement=Arrangement.spacedBy(18.dp)) {
         GlassPanel(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(30.dp),dark=true) {
-            Column(Modifier.background(Brush.linearGradient(listOf(if (MaterialTheme.colorScheme.background.red < .1f) Color(0xFF66718B).copy(alpha=.20f) else Color(0xFF586B87).copy(alpha=.24f), Color.Transparent))).padding(24.dp),verticalArrangement=Arrangement.spacedBy(13.dp)) {
-                Text(if(am)"ዛሬ በኢትዮጵያ ቀን አቆጣጠር" else "TODAY IN THE ETHIOPIAN CALENDAR",color=if (MaterialTheme.colorScheme.background.red < .1f) Color(0xFFC8D2EC) else Color(0xFFD7DFEA),fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.25.sp)
-                Text(EtCalendar.format(et,lang),color=Color.White,fontSize=29.sp,fontWeight=FontWeight.Bold,lineHeight=36.sp)
-                Text(greg,color=if (MaterialTheme.colorScheme.background.red < .1f) Color(0xFFCBD1DF) else Color(0xFFE0E5ED),fontSize=14.sp)
-                HorizontalDivider(color=Color.White.copy(alpha=.2f))
+            Column(Modifier.fillMaxWidth().padding(vertical=10.dp),verticalArrangement=Arrangement.spacedBy(13.dp)) {
+                Text(if(am)"ዛሬ በኢትዮጵያ ቀን አቆጣጠር" else "TODAY IN THE ETHIOPIAN CALENDAR",color=MaterialTheme.colorScheme.primary,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.25.sp)
+                Text(EtCalendar.format(et,lang),color=MaterialTheme.colorScheme.onBackground,fontSize=29.sp,fontWeight=FontWeight.Bold,lineHeight=36.sp)
+                Text(greg,color=Muted,fontSize=14.sp)
+                HorizontalDivider(color=MaterialTheme.colorScheme.outline.copy(alpha=.22f))
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-                    Column { Text(if(am)"ዓመተ ምሕረት" else "ETHIOPIAN YEAR",color=Mint,fontSize=10.sp);Text(et.year.toString(),color=Color.White,fontSize=25.sp,fontWeight=FontWeight.Bold) }
-                    Column(horizontalAlignment=Alignment.End) { Text(if(am)"ወር" else "MONTH",color=Mint,fontSize=10.sp);Text(EtCalendar.month(et,lang),color=Color.White,fontSize=19.sp,fontWeight=FontWeight.SemiBold) }
+                    Column { Text(if(am)"ዓመተ ምሕረት" else "ETHIOPIAN YEAR",color=MaterialTheme.colorScheme.secondary,fontSize=10.sp);Text(et.year.toString(),color=MaterialTheme.colorScheme.onBackground,fontSize=25.sp,fontWeight=FontWeight.Bold) }
+                    Column(horizontalAlignment=Alignment.End) { Text(if(am)"ወር" else "MONTH",color=MaterialTheme.colorScheme.secondary,fontSize=10.sp);Text(EtCalendar.month(et,lang),color=MaterialTheme.colorScheme.onBackground,fontSize=19.sp,fontWeight=FontWeight.SemiBold) }
                 }
             }
         }
@@ -184,7 +184,7 @@ internal fun monthAtOffset(start: EtDate, offset: Int): EtDate {
     Column(
         modifier.fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(start=16.dp,end=16.dp,top=88.dp,bottom=108.dp)
+            .padding(start=16.dp,end=16.dp,top=20.dp,bottom=108.dp)
     ) {
         if (upcomingAppointments.isNotEmpty()) {
             Text(if (am) "ቀጣይ ቀጠሮዎች" else "UPCOMING APPOINTMENTS", fontWeight = FontWeight.Bold, fontSize = 11.sp, color = Muted, letterSpacing = .7.sp, modifier = Modifier.padding(bottom = 7.dp))
@@ -338,32 +338,31 @@ internal fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                                         if (events.isNotEmpty()) append(if (am) ", በዓል አለ" else ", observance")
                                         if (hasAppointment) append(if (am) ", ቀጠሮ አለ" else ", appointment")
                                     }
-                                    val cellShape = RoundedCornerShape(15.dp)
+                                    val cellShape = CircleShape
                                     val cellFill by animateColorAsState(
                                         targetValue = when {
-                                            isTemporary -> Color(0xFF8A55B5)
-                                            isToday -> Forest
-                                            isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = if (MaterialTheme.colorScheme.background.red < .1f) .22f else .10f)
+                                            isTemporary -> Color(0xFF8A55B5).copy(alpha = .20f)
+                                            isToday -> MaterialTheme.colorScheme.primary.copy(alpha = .16f)
+                                            isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = .10f)
                                             else -> Color.Transparent
                                         },
                                         animationSpec = spring(dampingRatio = .78f, stiffness = 500f),
                                         label = "calendar-day-fill"
                                     )
                                     val cellEdge = when {
-                                        isTemporary -> Color(0xFFB78AD5)
-                                        isToday -> Color.White.copy(alpha=.78f)
-                                        isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = .52f)
+                                        isTemporary -> Color(0xFF8A55B5).copy(alpha = .75f)
+                                        isToday -> MaterialTheme.colorScheme.primary.copy(alpha = .72f)
+                                        isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = .45f)
                                         else -> Color.Transparent
                                     }
                                     val dayTextColor = when {
-                                        isToday || isTemporary -> Color.White
-                                        isSelected -> MaterialTheme.colorScheme.primary
+                                        isTemporary || isToday || isSelected -> MaterialTheme.colorScheme.primary
                                         else -> MaterialTheme.colorScheme.onSurface
                                     }
                                     val cellInteraction = remember(date) { MutableInteractionSource() }
                                     val cellPressed by cellInteraction.collectIsPressedAsState()
                                     val cellScale by animateFloatAsState(
-                                        targetValue = if (cellPressed) .90f else 1f,
+                                        targetValue = if (cellPressed) .94f else 1f,
                                         animationSpec = spring(dampingRatio = .55f, stiffness = 700f),
                                         label = "calendar-cell-press"
                                     )
