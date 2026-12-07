@@ -1,5 +1,6 @@
 package com.ethiopicos.etqen
 
+import android.animation.ValueAnimator
 import android.os.Build
 
 import androidx.compose.animation.core.Animatable
@@ -236,6 +237,8 @@ internal fun Modifier.liquidGlassChrome(
     val drag = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
     val touch = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
     val scroll = motion?.scrollPulse ?: 0f
+    // Respect Android's system-wide animator scale (including Remove animations).
+    val animationsEnabled = remember { ValueAnimator.areAnimatorsEnabled() }
 
     // RuntimeShader (used by the lens) is available from API 33. Keep the
     // minimum-SDK path intentionally simple instead of relying on a silent
@@ -305,12 +308,16 @@ internal fun Modifier.liquidGlassChrome(
         )
     }
 
-    return material.pointerInput(backdrop) {
+    return material.pointerInput(backdrop, control, animationsEnabled) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
-            scope.launch { touch.snapTo(down.position) }
+            if (!control) scope.launch { touch.snapTo(down.position) }
             val pressJob = scope.launch {
-                press.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 560f))
+                if (animationsEnabled) {
+                    press.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 560f))
+                } else {
+                    press.snapTo(1f)
+                }
             }
             var previous = down.position
             do {
@@ -339,17 +346,27 @@ internal fun Modifier.liquidGlassChrome(
 
             pressJob.cancel()
             scope.launch {
-                press.animateTo(0f, spring(dampingRatio = 0.54f, stiffness = 430f))
+                if (animationsEnabled) {
+                    press.animateTo(0f, spring(dampingRatio = 0.54f, stiffness = 430f))
+                } else {
+                    press.snapTo(0f)
+                }
             }
             if (!control) {
                 scope.launch {
-                    drag.animateTo(Offset.Zero, spring(dampingRatio = 0.48f, stiffness = 360f))
+                    if (animationsEnabled) {
+                        drag.animateTo(Offset.Zero, spring(dampingRatio = 0.48f, stiffness = 360f))
+                    } else {
+                        drag.snapTo(Offset.Zero)
+                    }
                 }
                 scope.launch {
-                    touch.animateTo(
-                        Offset(size.width * 0.5f, size.height * 0.18f),
-                        spring(dampingRatio = 0.62f, stiffness = 220f)
-                    )
+                    val restingPoint = Offset(size.width * 0.5f, size.height * 0.18f)
+                    if (animationsEnabled) {
+                        touch.animateTo(restingPoint, spring(dampingRatio = 0.62f, stiffness = 220f))
+                    } else {
+                        touch.snapTo(restingPoint)
+                    }
                 }
             }
         }
