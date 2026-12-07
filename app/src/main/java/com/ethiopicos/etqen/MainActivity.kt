@@ -417,12 +417,10 @@ private fun LiquidGlassDock(
         ) {
             items.forEach { (destination, icon, label) ->
                 val selected = page == destination
-                val selectedColor by animateColorAsState(
-                    targetValue = if (selected) {
-                        if (dark) Color(0xFFB9C8EF).copy(alpha = .13f) else Color.White.copy(alpha = .12f)
-                    } else Color.Transparent,
-                    animationSpec = spring(dampingRatio = .76f, stiffness = 420f),
-                    label = "dock-selection"
+                val selectedProgress by animateFloatAsState(
+                    targetValue = if (selected) 1f else 0f,
+                    animationSpec = spring(dampingRatio = .78f, stiffness = 420f),
+                    label = "dock-selection-progress"
                 )
                 val iconSize by animateDpAsState(
                     targetValue = if (selected) 26.dp else 22.dp,
@@ -451,8 +449,36 @@ private fun LiquidGlassDock(
                             translationY = if (selected) (-1.5f) else 0f
                         }
                         .clip(RoundedCornerShape(24.dp))
-                        .background(selectedColor)
-                        .then(if (selected) Modifier.liquidGlassChrome(backdrop, dark, RoundedCornerShape(22.dp), 0.08f) else Modifier)
+                        // The selected item is a material accent INSIDE the dock,
+                        // not a second backdrop surface. This avoids glass-on-glass
+                        // double sampling and lets the outer dock remain one lens.
+                        .then(
+                            if (selectedProgress > 0.001f) {
+                                Modifier
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(
+                                                Color.White.copy(alpha = 0.30f * selectedProgress),
+                                                Color.White.copy(alpha = 0.09f * selectedProgress),
+                                                Color.Transparent
+                                            )
+                                        ),
+                                        RoundedCornerShape(24.dp)
+                                    )
+                                    .border(
+                                        BorderStroke(
+                                            0.8.dp,
+                                            Brush.verticalGradient(
+                                                listOf(
+                                                    Color.White.copy(alpha = 0.48f * selectedProgress),
+                                                    Color.White.copy(alpha = 0.04f * selectedProgress)
+                                                )
+                                            )
+                                        ),
+                                        RoundedCornerShape(24.dp)
+                                    )
+                            } else Modifier
+                        )
                         .selectable(
                             selected = selected,
                             interactionSource = dockInteraction,
