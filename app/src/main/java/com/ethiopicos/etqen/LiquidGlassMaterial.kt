@@ -304,7 +304,7 @@ internal fun Modifier.liquidGlassChrome(
     return material.pointerInput(backdrop) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
-            touch.snapTo(down.position)
+            scope.launch { touch.snapTo(down.position) }
             val pressJob = scope.launch {
                 press.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 560f))
             }
@@ -316,27 +316,29 @@ internal fun Modifier.liquidGlassChrome(
                     // Observe only: never consume, so child tab click/selection
                     // semantics continue to receive the gesture normally.
                     if (change.isConsumed) break
-                    touch.snapTo(change.position)
+                    scope.launch { touch.snapTo(change.position) }
                     val delta = change.position - previous
                     previous = change.position
                     val next = drag.value + delta * 0.12f
-                    drag.snapTo(
-                        Offset(
-                            next.x.coerceIn(-size.width * 0.06f, size.width * 0.06f),
-                            next.y.coerceIn(-size.height * 0.06f, size.height * 0.06f)
+                    scope.launch {
+                        drag.snapTo(
+                            Offset(
+                                next.x.coerceIn(-size.width * 0.06f, size.width * 0.06f),
+                                next.y.coerceIn(-size.height * 0.06f, size.height * 0.06f)
+                            )
                         )
-                    )
+                    }
                 }
             } while (event.changes.any { it.id == down.id && it.pressed })
 
             pressJob.cancel()
-            launch {
+            scope.launch {
                 press.animateTo(0f, spring(dampingRatio = 0.54f, stiffness = 430f))
             }
-            launch {
+            scope.launch {
                 drag.animateTo(Offset.Zero, spring(dampingRatio = 0.48f, stiffness = 360f))
             }
-            launch {
+            scope.launch {
                 touch.animateTo(
                     Offset(size.width * 0.5f, size.height * 0.18f),
                     spring(dampingRatio = 0.62f, stiffness = 220f)
