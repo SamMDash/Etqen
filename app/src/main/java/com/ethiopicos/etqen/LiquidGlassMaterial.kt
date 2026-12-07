@@ -63,7 +63,7 @@ internal fun Modifier.liquidGlassControl(
     tintAlpha: Float = 0.09f
 ): Modifier {
     val backdrop = LocalGlassBackdrop.current ?: return this
-    return liquidGlassChrome(backdrop = backdrop, dark = dark, shape = shape, tintAlpha = tintAlpha)
+    return liquidGlassChrome(backdrop = backdrop, dark = dark, shape = shape, tintAlpha = tintAlpha, control = true)
 }
 
 @Composable
@@ -171,7 +171,7 @@ internal fun LiquidGlassSurface(
                 if (backdrop != null) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
-                        scope.launch { touch.snapTo(down.position) }
+                        if (!control) scope.launch { touch.snapTo(down.position) }
                         val pressJob = scope.launch {
                             press.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 560f))
                         }
@@ -227,7 +227,8 @@ internal fun Modifier.liquidGlassChrome(
     backdrop: Backdrop,
     dark: Boolean,
     shape: Shape = RoundedCornerShape(28.dp),
-    tintAlpha: Float = 0.10f
+    tintAlpha: Float = 0.10f,
+    control: Boolean = false
 ): Modifier {
     val motion = LocalLiquidGlassMotion.current
     val scope = rememberCoroutineScope()
@@ -247,18 +248,21 @@ internal fun Modifier.liquidGlassChrome(
                 vibrancy()
                 // A dock is a broad floating surface: it needs a visibly
                 // stronger optical field than a small tactile button.
-                blur((22f + scroll * 2f).dp.toPx())
+                // Small controls use a lighter optical pass. The dock keeps
+                // the full-strength lens; applying that broad blur to every
+                // switch and button multiplies GPU work without improving it.
+                blur(((if (control) 6f else 22f) + scroll * if (control) 0.5f else 2f).dp.toPx())
                 lens(
-                    refractionHeight = (30f + press.value * 5f + scroll * 2f).dp.toPx(),
-                    refractionAmount = (32f + press.value * 8f + scroll * 3f).dp.toPx(),
-                    depthEffect = false,
-                    chromaticAberration = true
+                    refractionHeight = ((if (control) 10f else 30f) + press.value * if (control) 2f else 5f + scroll * if (control) 0.5f else 2f).dp.toPx(),
+                    refractionAmount = ((if (control) 12f else 32f) + press.value * if (control) 3f else 8f + scroll * if (control) 0.5f else 3f).dp.toPx(),
+                    depthEffect = !control,
+                    chromaticAberration = !control
                 )
             },
             highlight = {
                 // A wider edge highlight remains visible on a capsule/dock,
                 // where the default narrow directional rim can disappear.
-                Highlight(width = 1.15f.dp, alpha = (0.82f + press.value * 0.16f).coerceIn(0f, 1f))
+                Highlight(width = (if (control) 0.7f else 1.15f).dp, alpha = ((if (control) 0.58f else 0.82f) + press.value * 0.16f).coerceIn(0f, 1f))
             },
             onDrawSurface = {
                 drawRect(
@@ -273,13 +277,13 @@ internal fun Modifier.liquidGlassChrome(
                     brush = Brush.radialGradient(
                         colors = listOf(
                             Color.White.copy(
-                                alpha = ((0.035f + press.value * 0.17f) * (1f - scroll * 0.18f))
-                                    .coerceIn(0f, 0.22f)
+                                alpha = (((if (control) 0.018f else 0.035f) + press.value * if (control) 0.10f else 0.17f) * (1f - scroll * 0.18f))
+                                    .coerceIn(0f, if (control) 0.12f else 0.22f)
                             ),
                             Color.Transparent
                         ),
                         center = touch.value,
-                        radius = size.minDimension * (0.52f + press.value * 0.22f)
+                        radius = size.minDimension * (if (control) 0.68f else 0.52f + press.value * 0.22f)
                     )
                 )
             },
@@ -295,8 +299,8 @@ internal fun Modifier.liquidGlassChrome(
         )
     } else {
         Modifier.background(
-            if (dark) Color(0xFF202633).copy(alpha = 0.82f)
-            else Color(0xFFF4F6FA).copy(alpha = 0.88f),
+            if (dark) Color(0xFF202633).copy(alpha = (tintAlpha * 2.2f).coerceIn(0.16f, 0.30f))
+            else Color(0xFFF4F6FA).copy(alpha = (tintAlpha * 2.5f).coerceIn(0.20f, 0.36f)),
             shape
         )
     }
@@ -316,17 +320,19 @@ internal fun Modifier.liquidGlassChrome(
                     // Observe only: never consume, so child tab click/selection
                     // semantics continue to receive the gesture normally.
                     if (change.isConsumed) break
-                    scope.launch { touch.snapTo(change.position) }
-                    val delta = change.position - previous
-                    previous = change.position
-                    val next = drag.value + delta * 0.12f
-                    scope.launch {
-                        drag.snapTo(
-                            Offset(
-                                next.x.coerceIn(-size.width * 0.06f, size.width * 0.06f),
-                                next.y.coerceIn(-size.height * 0.06f, size.height * 0.06f)
+                    if (!control) {
+                        scope.launch { touch.snapTo(change.position) }
+                        val delta = change.position - previous
+                        previous = change.position
+                        val next = drag.value + delta * 0.12f
+                        scope.launch {
+                            drag.snapTo(
+                                Offset(
+                                    next.x.coerceIn(-size.width * 0.06f, size.width * 0.06f),
+                                    next.y.coerceIn(-size.height * 0.06f, size.height * 0.06f)
+                                )
                             )
-                        )
+                        }
                     }
                 }
             } while (event.changes.any { it.id == down.id && it.pressed })
@@ -335,14 +341,16 @@ internal fun Modifier.liquidGlassChrome(
             scope.launch {
                 press.animateTo(0f, spring(dampingRatio = 0.54f, stiffness = 430f))
             }
-            scope.launch {
-                drag.animateTo(Offset.Zero, spring(dampingRatio = 0.48f, stiffness = 360f))
-            }
-            scope.launch {
-                touch.animateTo(
-                    Offset(size.width * 0.5f, size.height * 0.18f),
-                    spring(dampingRatio = 0.62f, stiffness = 220f)
-                )
+            if (!control) {
+                scope.launch {
+                    drag.animateTo(Offset.Zero, spring(dampingRatio = 0.48f, stiffness = 360f))
+                }
+                scope.launch {
+                    touch.animateTo(
+                        Offset(size.width * 0.5f, size.height * 0.18f),
+                        spring(dampingRatio = 0.62f, stiffness = 220f)
+                    )
+                }
             }
         }
     }
