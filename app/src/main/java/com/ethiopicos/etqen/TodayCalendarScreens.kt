@@ -124,11 +124,12 @@ import java.util.Locale
                 Text("${et.month} / 13",fontSize=24.sp,fontWeight=FontWeight.SemiBold,color=MaterialTheme.colorScheme.onBackground)
             }
         }
-        ContentSection(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp),dark=MaterialTheme.colorScheme.background.red < .1f) {
-            Row(Modifier.fillMaxWidth().padding(17.dp),verticalAlignment=Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) { Text(if(am)"ቀኑን አጋራ" else "Share today's date",fontWeight=FontWeight.SemiBold);Text(if(am)"ሁለቱንም ቀኖች አጋራ" else "Share both calendar dates",color=Muted,fontSize=12.sp) }
-                IconButton(onClick={val text="Etqen • ${EtCalendar.format(et,lang)}\n$greg";ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT,text),"Share date"))}) { Icon(Icons.Default.ContentCopy,"Share date") }
+        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp),verticalAlignment=Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(if(am)"ቀኑን አጋራ" else "Share today's date",fontWeight=FontWeight.SemiBold)
+                Text(if(am)"ሁለቱንም ቀኖች አጋራ" else "Share both calendar dates",color=Muted,fontSize=12.sp)
             }
+            IconButton(onClick={val text="Etqen • ${EtCalendar.format(et,lang)}\\n$greg";ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT,text),"Share date"))}) { Icon(Icons.Default.ContentCopy,"Share date") }
         }
         Text(if(am)"ከመስመር ውጭ ይሰራል" else "Works offline",color=Muted,fontSize=12.sp)
     }
