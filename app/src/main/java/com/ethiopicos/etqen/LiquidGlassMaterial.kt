@@ -311,7 +311,7 @@ internal fun Modifier.liquidGlassChrome(
     return material.pointerInput(backdrop, control, animationsEnabled) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
-            if (!control) scope.launch { touch.snapTo(down.position) }
+            scope.launch { touch.snapTo(down.position) }
             val pressJob = scope.launch {
                 if (animationsEnabled) {
                     press.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 560f))
