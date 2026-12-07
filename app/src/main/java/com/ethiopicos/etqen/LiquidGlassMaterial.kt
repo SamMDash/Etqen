@@ -1,5 +1,7 @@
 package com.ethiopicos.etqen
 
+import android.os.Build
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.VectorConverter
@@ -213,12 +215,19 @@ internal fun LiquidGlassSurface(
  * Chrome surfaces use a live recording of the screen content behind them.
  * This is real backdrop sampling/refraction, not a translucent gradient card.
  */
+/**
+ * Floating chrome rendered from the live page backdrop.
+ *
+ * Backdrop is the material renderer: blur + lens refraction + shader highlight.
+ * We deliberately avoid hand-painted full-surface gradients and nested glass
+ * layers here; those were making the dock read as a translucent rounded card.
+ */
 @Composable
 internal fun Modifier.liquidGlassChrome(
     backdrop: Backdrop,
     dark: Boolean,
     shape: Shape = RoundedCornerShape(28.dp),
-    tintAlpha: Float = 0.13f
+    tintAlpha: Float = 0.10f
 ): Modifier {
     val motion = LocalLiquidGlassMotion.current
     val scope = rememberCoroutineScope()
@@ -227,99 +236,95 @@ internal fun Modifier.liquidGlassChrome(
     val touch = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
     val scroll = motion?.scrollPulse ?: 0f
 
-    return drawBackdrop(
-        backdrop = backdrop,
-        shape = { shape },
-        effects = {
-            vibrancy()
-            blur(if (dark) 4.8f.dp.toPx() else 4.0f.dp.toPx())
-            lens(
-                refractionHeight = (9f + press.value * 7f + scroll * 2f).dp.toPx(),
-                refractionAmount = (17f + press.value * 12f + scroll * 5f).dp.toPx(),
-                depthEffect = true,
-                chromaticAberration = true
-            )
-        },
-        highlight = {
-            Highlight.Default.copy(alpha = (0.68f + press.value * 0.28f + scroll * 0.1f).coerceIn(0f, 1f))
-        },
-        onDrawSurface = {
-            drawRect(
-                if (dark) Color(0xFF171C27).copy(alpha = tintAlpha * 0.72f)
-                else Color(0xFFF8FBFF).copy(alpha = tintAlpha * 0.62f)
-            )
-        },
-        onDrawFront = {
-            drawRoundRect(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = (0.08f + press.value * 0.20f).coerceIn(0f, 0.28f)),
-                        Color.Transparent
-                    ),
-                    center = touch.value,
-                    radius = size.minDimension * 0.95f
+    // RuntimeShader (used by the lens) is available from API 33. Keep the
+    // minimum-SDK path intentionally simple instead of relying on a silent
+    // no-op inside the shader library.
+    val material = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        drawBackdrop(
+            backdrop = backdrop,
+            shape = { shape },
+            effects = {
+                vibrancy()
+                // A dock is a broad floating surface: it needs a visibly
+                // stronger optical field than a small tactile button.
+                blur((22f + scroll * 2f).dp.toPx())
+                lens(
+                    refractionHeight = (30f + press.value * 5f + scroll * 2f).dp.toPx(),
+                    refractionAmount = (32f + press.value * 8f + scroll * 3f).dp.toPx(),
+                    depthEffect = false,
+                    chromaticAberration = true
                 )
-            )
-            // Broad, low-energy reflection gives the surface a curved specular
-            // response without turning the whole control into a white tile.
-            drawRoundRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = if (dark) 0.20f else 0.34f),
-                        Color.White.copy(alpha = if (dark) 0.035f else 0.07f),
-                        Color.Transparent,
-                        Color.Black.copy(alpha = if (dark) 0.10f else 0.025f)
-                    )
+            },
+            highlight = {
+                // A wider edge highlight remains visible on a capsule/dock,
+                // where the default narrow directional rim can disappear.
+                Highlight(width = 1.15f.dp, alpha = (0.82f + press.value * 0.16f).coerceIn(0f, 1f))
+            },
+            onDrawSurface = {
+                drawRect(
+                    if (dark) Color(0xFF111827).copy(alpha = tintAlpha)
+                    else Color(0xFFF9FBFF).copy(alpha = tintAlpha * 0.82f)
                 )
-            )
-            // A crisp upper rim and a softer lower rim create perceived thickness.
-            drawRoundRect(
-                color = Color.White.copy(alpha = if (dark) 0.24f else 0.40f),
-                style = Stroke(width = 1.05f.dp.toPx())
-            )
-            drawRoundRect(
-                color = Color.Black.copy(alpha = if (dark) 0.16f else 0.045f),
-                style = Stroke(width = 0.55f.dp.toPx())
-            )
-        },
-        layerBlock = {
-            val offset = drag.value
-            val deformation = press.value
-            translationX = offset.x * 0.045f
-            translationY = offset.y * 0.045f
-            scaleX = 1f + deformation * 0.014f
-            scaleY = 1f + deformation * 0.014f
-        }
-    ).pointerInput(backdrop) {
+            },
+            layerBlock = {
+                val offset = drag.value
+                val deformation = press.value
+                translationX = offset.x * 0.035f
+                translationY = offset.y * 0.035f
+                val elasticScale = 1f + deformation * 0.008f
+                scaleX = elasticScale
+                scaleY = elasticScale
+            }
+        )
+    } else {
+        Modifier.background(
+            if (dark) Color(0xFF202633).copy(alpha = 0.82f)
+            else Color(0xFFF4F6FA).copy(alpha = 0.88f),
+            shape
+        )
+    }
+
+    return material.pointerInput(backdrop) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
-            scope.launch { touch.snapTo(down.position) }
+            touch.snapTo(down.position)
             val pressJob = scope.launch {
-                press.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = 620f))
+                press.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 560f))
             }
             var previous = down.position
             do {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
-                val change = event.changes.firstOrNull()
+                val change = event.changes.firstOrNull { it.id == down.id }
                 if (change != null) {
+                    // Observe only: never consume, so child tab click/selection
+                    // semantics continue to receive the gesture normally.
+                    if (change.isConsumed) break
+                    touch.snapTo(change.position)
                     val delta = change.position - previous
                     previous = change.position
-                    scope.launch { touch.snapTo(change.position) }
-                    val next = drag.value + delta * 0.18f
-                    scope.launch {
-                        drag.snapTo(
-                            Offset(
-                                next.x.coerceIn(-size.width * 0.12f, size.width * 0.12f),
-                                next.y.coerceIn(-size.height * 0.12f, size.height * 0.12f)
-                            )
+                    val next = drag.value + delta * 0.12f
+                    drag.snapTo(
+                        Offset(
+                            next.x.coerceIn(-size.width * 0.06f, size.width * 0.06f),
+                            next.y.coerceIn(-size.height * 0.06f, size.height * 0.06f)
                         )
-                    }
+                    )
                 }
-            } while (event.changes.any { it.pressed })
+            } while (event.changes.any { it.id == down.id && it.pressed })
+
             pressJob.cancel()
-            scope.launch { press.animateTo(0f, spring(dampingRatio = 0.5f, stiffness = 430f)) }
-            scope.launch { drag.animateTo(Offset.Zero, spring(dampingRatio = 0.46f, stiffness = 380f)) }
-            scope.launch { touch.animateTo(Offset(size.width * 0.5f, size.height * 0.22f), spring(dampingRatio = 0.62f, stiffness = 220f)) }
+            launch {
+                press.animateTo(0f, spring(dampingRatio = 0.54f, stiffness = 430f))
+            }
+            launch {
+                drag.animateTo(Offset.Zero, spring(dampingRatio = 0.48f, stiffness = 360f))
+            }
+            launch {
+                touch.animateTo(
+                    Offset(size.width * 0.5f, size.height * 0.18f),
+                    spring(dampingRatio = 0.62f, stiffness = 220f)
+                )
+            }
         }
     }
 }
