@@ -266,6 +266,23 @@ internal fun Modifier.liquidGlassChrome(
                     else Color(0xFFF9FBFF).copy(alpha = tintAlpha * 0.82f)
                 )
             },
+            onDrawFront = {
+                // A localized specular bloom follows the finger. Its falloff is
+                // soft and broad, rather than a full-surface gradient overlay.
+                drawRoundRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color.White.copy(
+                                alpha = ((0.035f + press.value * 0.17f) * (1f - scroll * 0.18f))
+                                    .coerceIn(0f, 0.22f)
+                            ),
+                            Color.Transparent
+                        ),
+                        center = touch.value,
+                        radius = size.minDimension * (0.52f + press.value * 0.22f)
+                    )
+                )
+            },
             layerBlock = {
                 val offset = drag.value
                 val deformation = press.value
