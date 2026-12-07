@@ -251,10 +251,10 @@ internal fun Modifier.liquidGlassChrome(
                 // Small controls use a lighter optical pass. The dock keeps
                 // the full-strength lens; applying that broad blur to every
                 // switch and button multiplies GPU work without improving it.
-                blur(((if (control) 6f else 22f) + scroll * if (control) 0.5f else 2f).dp.toPx())
+                blur(((if (control) 6f else 22f) + scroll * (if (control) 0.5f else 2f)).dp.toPx())
                 lens(
-                    refractionHeight = ((if (control) 10f else 30f) + press.value * if (control) 2f else 5f + scroll * if (control) 0.5f else 2f).dp.toPx(),
-                    refractionAmount = ((if (control) 12f else 32f) + press.value * if (control) 3f else 8f + scroll * if (control) 0.5f else 3f).dp.toPx(),
+                    refractionHeight = ((if (control) 10f else 30f) + press.value * (if (control) 2f else 5f) + scroll * (if (control) 0.5f else 2f)).dp.toPx(),
+                    refractionAmount = ((if (control) 12f else 32f) + press.value * (if (control) 3f else 8f) + scroll * (if (control) 0.5f else 3f)).dp.toPx(),
                     depthEffect = !control,
                     chromaticAberration = !control
                 )
@@ -277,13 +277,13 @@ internal fun Modifier.liquidGlassChrome(
                     brush = Brush.radialGradient(
                         colors = listOf(
                             Color.White.copy(
-                                alpha = (((if (control) 0.018f else 0.035f) + press.value * if (control) 0.10f else 0.17f) * (1f - scroll * 0.18f))
+                                alpha = (((if (control) 0.018f else 0.035f) + press.value * (if (control) 0.10f else 0.17f)) * (1f - scroll * 0.18f))
                                     .coerceIn(0f, if (control) 0.12f else 0.22f)
                             ),
                             Color.Transparent
                         ),
                         center = touch.value,
-                        radius = size.minDimension * (if (control) 0.68f else 0.52f + press.value * 0.22f)
+                        radius = size.minDimension * ((if (control) 0.68f else 0.52f) + press.value * 0.22f)
                     )
                 )
             },
