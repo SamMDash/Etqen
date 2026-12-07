@@ -100,7 +100,7 @@ internal val Mint = EtqenPalette.lightSurfaceVariant
 internal val Muted = EtqenPalette.muted
 
 @Composable
-internal fun GlassPanel(
+internal fun ContentSection(
     modifier: Modifier = Modifier,
     shape: RoundedCornerShape = RoundedCornerShape(24.dp),
     dark: Boolean = false,
