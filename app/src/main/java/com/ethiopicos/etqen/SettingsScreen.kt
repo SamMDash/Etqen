@@ -118,7 +118,7 @@ import java.util.Locale
                     Text(if(am)"ጨለማ ገጽታ" else "Dark appearance",fontWeight=FontWeight.SemiBold)
                     Text(if(am)"የመተግበሪያውን ገጽታ ቀይር" else "Use a darker color scheme",fontSize=12.sp,color=Muted)
                 }
-                Switch(checked=dark,onCheckedChange=onDark)
+                Switch(checked=dark,onCheckedChange=onDark,modifier=Modifier.liquidGlassControl(dark,CircleShape,0.045f))
             }
         }
         Text(if(am)"የዊጀት ገጽታ" else "WIDGET APPEARANCE",color=Muted,fontSize=11.sp,fontWeight=FontWeight.Bold)
@@ -144,7 +144,7 @@ import java.util.Locale
                         Text(if(am)"በሁኔታ አሞሌና በመቆለፊያ ስክሪን ቀኑን አሳይ" else "Persistent calendar date",fontWeight=FontWeight.SemiBold)
                         Text(if(am)"የኢትዮጵያና የጎርጎርዮሳዊ ቀንን በማሳወቂያ ያሳያል" else "Keep both Ethiopian and Gregorian dates visible in a quiet notification",fontSize=12.sp,color=Muted)
                     }
-                    Switch(checked=calendarNotificationEnabled,onCheckedChange=onCalendarNotificationChange)
+                    Switch(checked=calendarNotificationEnabled,onCheckedChange=onCalendarNotificationChange,modifier=Modifier.liquidGlassControl(dark,CircleShape,0.045f))
                 }
                 Text(
                     if(am)"ትንሽ አዶ በሁኔታ አሞሌ ይታያል፤ ሙሉ ቀኑ በማሳወቂያ እና በመቆለፊያ ስክሪን ላይ ይታያል። የመቆለፊያ ስክሪን ማሳያ በAndroid ቅንብሮች ሊገደብ ይችላል።"
@@ -161,7 +161,7 @@ import java.util.Locale
                         Text(if(am)"የበዓላት ማሳሰቢያዎች" else "Remind me about observances",fontWeight=FontWeight.SemiBold)
                         Text(if(am)"በበዓሉ ቀን ጠዋት 8:00 ማሳወቂያ ይላካል" else "Get a notification at 8:00 AM on the observance day",fontSize=12.sp,color=Muted)
                     }
-                    Switch(checked=observanceRemindersEnabled,onCheckedChange=onObservanceRemindersChange)
+                    Switch(checked=observanceRemindersEnabled,onCheckedChange=onObservanceRemindersChange,modifier=Modifier.liquidGlassControl(dark,CircleShape,0.045f))
                 }
                 Text(
                     if(am)"የኦርቶዶክስ በዓላት፣ ጾሞች እና የሕዝብ በዓላት። ማሳሰቢያዎች በስልኩ ላይ ይታቀዳሉ፤ ኢንተርኔት አያስፈልግም።"
