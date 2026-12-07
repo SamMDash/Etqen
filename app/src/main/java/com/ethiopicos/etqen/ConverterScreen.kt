@@ -186,9 +186,9 @@ import java.util.Locale
                             gregorianError = if (am) "ቀኑን በYYYY-MM-DD ቅርጽ ያስገቡ" else "Enter a valid date in YYYY-MM-DD format"
                         }
                     },
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    modifier = Modifier.fillMaxWidth().height(52.dp).liquidGlassControl(isDark, RoundedCornerShape(16.dp), 0.075f),
                     shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.88f))
                 ) {
                     Text(if (am) "ወደ ኢትዮጵያ ቀይር" else "Convert to Ethiopian", fontWeight = FontWeight.SemiBold)
                 }
