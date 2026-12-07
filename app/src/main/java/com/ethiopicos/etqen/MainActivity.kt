@@ -387,6 +387,7 @@ private fun LiquidGlassDock(
     backdrop: Backdrop
 ) {
     val shape = RoundedCornerShape(EtqenRadii.dock)
+    val lensShape = RoundedCornerShape(22.dp)
     val inactive = if (dark) Color(0xFFADB4C3) else Color(0xFF687386)
     val active = if (dark) Color(0xFFE6ECFF) else Forest
     val items = listOf(
@@ -394,6 +395,12 @@ private fun LiquidGlassDock(
         Triple(Page.CALENDAR, Icons.Default.CalendarMonth, if (lang == Lang.AM) "ቀን መቁጠሪያ" else "Calendar"),
         Triple(Page.CONVERT, Icons.Default.SwapHoriz, if (lang == Lang.AM) "ቀይር" else "Convert"),
         Triple(Page.SETTINGS, Icons.Default.Settings, if (lang == Lang.AM) "ቅንብሮች" else "Settings")
+    )
+    val selectedIndex = items.indexOfFirst { it.first == page }.coerceAtLeast(0)
+    val lensPosition by animateFloatAsState(
+        targetValue = selectedIndex.toFloat(),
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 360f),
+        label = "dock-lens-position"
     )
 
     Box(
@@ -403,112 +410,108 @@ private fun LiquidGlassDock(
             .padding(horizontal = 18.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
-        Row(
+        BoxWithConstraints(
             modifier = Modifier
                 .widthIn(max = 440.dp)
                 .fillMaxWidth()
                 .height(76.dp)
                 .shadow(24.dp, shape, clip = false)
                 .clip(shape)
-                .liquidGlassChrome(backdrop = backdrop, dark = dark, shape = shape, tintAlpha = 0.12f)
-                .padding(horizontal = 7.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .liquidGlassChrome(backdrop = backdrop, dark = dark, shape = shape, tintAlpha = 0.10f)
         ) {
-            items.forEach { (destination, icon, label) ->
-                val selected = page == destination
-                val selectedProgress by animateFloatAsState(
-                    targetValue = if (selected) 1f else 0f,
-                    animationSpec = spring(dampingRatio = .78f, stiffness = 420f),
-                    label = "dock-selection-progress"
-                )
-                val iconSize by animateDpAsState(
-                    targetValue = if (selected) 26.dp else 22.dp,
-                    animationSpec = spring(dampingRatio = .62f, stiffness = 520f),
-                    label = "dock-icon-size"
-                )
-                val tint by animateColorAsState(
-                    targetValue = if (selected) active else inactive,
-                    animationSpec = spring(stiffness = 500f),
-                    label = "dock-icon-tint"
-                )
-                val dockInteraction = remember(destination) { MutableInteractionSource() }
-                val dockPressed by dockInteraction.collectIsPressedAsState()
-                val dockPressScale by animateFloatAsState(
-                    targetValue = if (dockPressed) .91f else 1f,
-                    animationSpec = spring(dampingRatio = .56f, stiffness = 700f),
-                    label = "dock-press-scale"
-                )
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .graphicsLayer {
-                            scaleX = dockPressScale
-                            scaleY = dockPressScale
-                            translationY = if (selected) (-1.5f) else 0f
-                        }
-                        .clip(RoundedCornerShape(24.dp))
-                        // The selected item is a material accent INSIDE the dock,
-                        // not a second backdrop surface. This avoids glass-on-glass
-                        // double sampling and lets the outer dock remain one lens.
-                        .then(
-                            if (selectedProgress > 0.001f) {
-                                Modifier
-                                    .background(
-                                        Brush.verticalGradient(
-                                            listOf(
-                                                Color.White.copy(alpha = 0.30f * selectedProgress),
-                                                Color.White.copy(alpha = 0.09f * selectedProgress),
-                                                Color.Transparent
-                                            )
-                                        ),
-                                        RoundedCornerShape(24.dp)
-                                    )
-                                    .border(
-                                        BorderStroke(
-                                            0.8.dp,
-                                            Brush.verticalGradient(
-                                                listOf(
-                                                    Color.White.copy(alpha = 0.48f * selectedProgress),
-                                                    Color.White.copy(alpha = 0.04f * selectedProgress)
-                                                )
-                                            )
-                                        ),
-                                        RoundedCornerShape(24.dp)
-                                    )
-                            } else Modifier
-                        )
-                        .selectable(
-                            selected = selected,
-                            interactionSource = dockInteraction,
-                            indication = null,
-                            role = Role.Tab,
-                            onClick = { onPageSelected(destination) }
-                        )
-                        .padding(horizontal = 3.dp, vertical = 5.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = label,
-                        tint = tint,
-                        modifier = Modifier.size(iconSize)
+            val itemWidth = maxWidth / items.size
+            // One independent, optically refractive lens travels between tabs.
+            // It samples the live page backdrop; tab content remains above it.
+            Box(
+                modifier = Modifier
+                    .offset(x = itemWidth * lensPosition)
+                    .padding(horizontal = 4.dp, vertical = 4.dp)
+                    .width(itemWidth - 8.dp)
+                    .fillMaxHeight()
+                    .liquidGlassChrome(
+                        backdrop = backdrop,
+                        dark = dark,
+                        shape = lensShape,
+                        tintAlpha = 0.055f
                     )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = label,
-                        color = tint,
-                        fontSize = 9.sp,
-                        lineHeight = 11.sp,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        maxLines = 1,
-                        textAlign = TextAlign.Center
+                    .border(
+                        width = 0.7.dp,
+                        brush = Brush.verticalGradient(
+                            listOf(
+                                Color.White.copy(alpha = if (dark) 0.38f else 0.66f),
+                                Color.White.copy(alpha = if (dark) 0.08f else 0.14f)
+                            )
+                        ),
+                        shape = lensShape
                     )
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 7.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                items.forEach { (destination, icon, label) ->
+                    val selected = page == destination
+                    val iconSize by animateDpAsState(
+                        targetValue = if (selected) 26.dp else 22.dp,
+                        animationSpec = spring(dampingRatio = 0.62f, stiffness = 520f),
+                        label = "dock-icon-size"
+                    )
+                    val tint by animateColorAsState(
+                        targetValue = if (selected) active else inactive,
+                        animationSpec = spring(stiffness = 500f),
+                        label = "dock-icon-tint"
+                    )
+                    val interaction = remember(destination) { MutableInteractionSource() }
+                    val pressed by interaction.collectIsPressedAsState()
+                    val pressScale by animateFloatAsState(
+                        targetValue = if (pressed) 0.90f else 1f,
+                        animationSpec = spring(dampingRatio = 0.54f, stiffness = 700f),
+                        label = "dock-tab-press"
+                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .graphicsLayer {
+                                scaleX = pressScale
+                                scaleY = pressScale
+                                translationY = if (selected) -1.5f else 0f
+                            }
+                            .clip(RoundedCornerShape(22.dp))
+                            .selectable(
+                                selected = selected,
+                                interactionSource = interaction,
+                                indication = null,
+                                role = Role.Tab,
+                                onClick = { onPageSelected(destination) }
+                            )
+                            .padding(horizontal = 3.dp, vertical = 5.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = label,
+                            tint = tint,
+                            modifier = Modifier.size(iconSize)
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = label,
+                            color = tint,
+                            fontSize = 9.sp,
+                            lineHeight = 11.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
             }
         }
     }
 }
-
