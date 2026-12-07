@@ -122,7 +122,7 @@ import java.util.Locale
             )
         }
 
-        GlassPanel(Modifier.fillMaxWidth(), RoundedCornerShape(26.dp), dark = isDark) {
+        ContentSection(Modifier.fillMaxWidth(), RoundedCornerShape(26.dp), dark = isDark) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(if (am) "ኢትዮጵያዊ → ጎርጎርዮሳዊ" else "ETHIOPIAN TO GREGORIAN", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
@@ -157,7 +157,7 @@ import java.util.Locale
             }
         }
 
-        GlassPanel(Modifier.fillMaxWidth(), RoundedCornerShape(26.dp), dark = isDark) {
+        ContentSection(Modifier.fillMaxWidth(), RoundedCornerShape(26.dp), dark = isDark) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(if (am) "ጎርጎርዮሳዊ → ኢትዮጵያዊ" else "GREGORIAN TO ETHIOPIAN", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
@@ -202,4 +202,4 @@ import java.util.Locale
     }
 }
 @Composable internal fun NumField(label:String,value:String,onChange:(String)->Unit,modifier:Modifier){OutlinedTextField(value,{onChange(it.filter(Char::isDigit).take(4))},modifier.liquidGlassControl(MaterialTheme.colorScheme.background.red < .1f, RoundedCornerShape(14.dp), 0.055f),label={Text(label)},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))}
-@Composable internal fun ResultBox(label:String,value:String){GlassPanel(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(20.dp),dark=MaterialTheme.colorScheme.background.red < .1f){Column(Modifier.padding(18.dp)){Text(label,color=MaterialTheme.colorScheme.secondary,fontSize=12.sp);Text(value,color=MaterialTheme.colorScheme.onSurface,fontWeight=FontWeight.Bold,fontSize=20.sp)}}}
+@Composable internal fun ResultBox(label:String,value:String){ContentSection(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(20.dp),dark=MaterialTheme.colorScheme.background.red < .1f){Column(Modifier.padding(18.dp)){Text(label,color=MaterialTheme.colorScheme.secondary,fontSize=12.sp);Text(value,color=MaterialTheme.colorScheme.onSurface,fontWeight=FontWeight.Bold,fontSize=20.sp)}}}
