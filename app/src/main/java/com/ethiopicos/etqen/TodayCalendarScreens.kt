@@ -96,7 +96,7 @@ import java.util.Locale
     val greg=remember(refreshToken) { SimpleDateFormat("EEEE, d MMMM yyyy",Locale.getDefault()).format(Date()) }
     val am=lang==Lang.AM; val ctx=LocalContext.current
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start=18.dp, end=18.dp, top=20.dp, bottom=108.dp),verticalArrangement=Arrangement.spacedBy(18.dp)) {
-        GlassPanel(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(30.dp),dark=true) {
+        ContentSection(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(30.dp),dark=true) {
             Column(Modifier.fillMaxWidth().padding(vertical=10.dp),verticalArrangement=Arrangement.spacedBy(13.dp)) {
                 Text(if(am)"ዛሬ በኢትዮጵያ ቀን አቆጣጠር" else "TODAY IN THE ETHIOPIAN CALENDAR",color=MaterialTheme.colorScheme.primary,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.25.sp)
                 Text(EtCalendar.format(et,lang),color=MaterialTheme.colorScheme.onBackground,fontSize=29.sp,fontWeight=FontWeight.Bold,lineHeight=36.sp)
@@ -109,11 +109,22 @@ import java.util.Locale
             }
         }
         Text(if(am)"ፈጣን መረጃ" else "QUICK GLANCE",color=Muted,fontSize=11.sp,fontWeight=FontWeight.Bold)
-        Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-            StatCard(if(am)"የወሩ ቀን" else "Day of month",et.day.toString(),Modifier.weight(1f))
-            StatCard(if(am)"ወር" else "Month", "${et.month} / 13",Modifier.weight(1f))
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(24.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(if(am)"የወሩ ቀን" else "DAY OF MONTH",color=Muted,fontSize=10.sp,fontWeight=FontWeight.Medium,letterSpacing=.55.sp)
+                Text(et.day.toString(),fontSize=24.sp,fontWeight=FontWeight.SemiBold,color=MaterialTheme.colorScheme.onBackground)
+            }
+            Box(Modifier.width(1.dp).height(38.dp).background(MaterialTheme.colorScheme.outline.copy(alpha=.28f)))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(if(am)"ወር" else "MONTH INDEX",color=Muted,fontSize=10.sp,fontWeight=FontWeight.Medium,letterSpacing=.55.sp)
+                Text("${et.month} / 13",fontSize=24.sp,fontWeight=FontWeight.SemiBold,color=MaterialTheme.colorScheme.onBackground)
+            }
         }
-        GlassPanel(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp),dark=MaterialTheme.colorScheme.background.red < .1f) {
+        ContentSection(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp),dark=MaterialTheme.colorScheme.background.red < .1f) {
             Row(Modifier.fillMaxWidth().padding(17.dp),verticalAlignment=Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Text(if(am)"ቀኑን አጋራ" else "Share today's date",fontWeight=FontWeight.SemiBold);Text(if(am)"ሁለቱንም ቀኖች አጋራ" else "Share both calendar dates",color=Muted,fontSize=12.sp) }
                 IconButton(onClick={val text="Etqen • ${EtCalendar.format(et,lang)}\n$greg";ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT,text),"Share date"))}) { Icon(Icons.Default.ContentCopy,"Share date") }
@@ -123,15 +134,6 @@ import java.util.Locale
     }
 }
 
-@Composable internal fun StatCard(label:String,value:String,modifier:Modifier=Modifier) {
-    GlassPanel(modifier=modifier,shape=RoundedCornerShape(22.dp),dark=MaterialTheme.colorScheme.background.red < .1f) {
-        Column(Modifier.padding(18.dp)) {
-            Text(label,color=Muted,fontSize=12.sp)
-            Spacer(Modifier.height(9.dp))
-            Text(value,fontSize=25.sp,fontWeight=FontWeight.Bold,letterSpacing=(-.5).sp)
-        }
-    }
-}
 
 internal const val CALENDAR_INITIAL_PAGE = 1000
 
@@ -188,7 +190,7 @@ internal fun monthAtOffset(start: EtDate, offset: Int): EtDate {
     ) {
         if (upcomingAppointments.isNotEmpty()) {
             Text(if (am) "ቀጣይ ቀጠሮዎች" else "UPCOMING APPOINTMENTS", fontWeight = FontWeight.Bold, fontSize = 11.sp, color = Muted, letterSpacing = .7.sp, modifier = Modifier.padding(bottom = 7.dp))
-            GlassPanel(Modifier.fillMaxWidth(), RoundedCornerShape(20.dp), dark = MaterialTheme.colorScheme.background.red < .1f) {
+            ContentSection(Modifier.fillMaxWidth(), RoundedCornerShape(20.dp), dark = MaterialTheme.colorScheme.background.red < .1f) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 5.dp)) {
                     upcomingAppointments.forEachIndexed { index, pair ->
                         val (appointment, occurrenceMillis) = pair
@@ -222,7 +224,7 @@ internal fun monthAtOffset(start: EtDate, offset: Int): EtDate {
             }
             Spacer(Modifier.height(10.dp))
         }
-        GlassPanel(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(26.dp),dark=MaterialTheme.colorScheme.background.red < .1f) {
+        ContentSection(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(26.dp),dark=MaterialTheme.colorScheme.background.red < .1f) {
             Row(
                 verticalAlignment=Alignment.CenterVertically,
                 modifier=Modifier.padding(horizontal=10.dp,vertical=7.dp)
@@ -446,7 +448,7 @@ internal fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                 fontWeight=FontWeight.Bold,fontSize=11.sp,color=Muted,
                 letterSpacing=.7.sp,modifier=Modifier.padding(top=12.dp,bottom=6.dp)
             )
-            GlassPanel(Modifier.fillMaxWidth(),RoundedCornerShape(20.dp),dark=MaterialTheme.colorScheme.background.red < .1f) {
+            ContentSection(Modifier.fillMaxWidth(),RoundedCornerShape(20.dp),dark=MaterialTheme.colorScheme.background.red < .1f) {
                 Column(Modifier.fillMaxWidth().padding(horizontal=13.dp,vertical=5.dp)) {
                     monthEvents.forEachIndexed { index, pair ->
                         val (day,event)=pair
@@ -478,7 +480,7 @@ internal fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                 fontWeight=FontWeight.Bold,fontSize=11.sp,color=Muted,
                 letterSpacing=.7.sp,modifier=Modifier.padding(top=12.dp,bottom=6.dp)
             )
-            GlassPanel(Modifier.fillMaxWidth(),RoundedCornerShape(20.dp),dark=MaterialTheme.colorScheme.background.red < .1f) {
+            ContentSection(Modifier.fillMaxWidth(),RoundedCornerShape(20.dp),dark=MaterialTheme.colorScheme.background.red < .1f) {
                 Column(Modifier.fillMaxWidth().padding(horizontal=13.dp,vertical=5.dp)) {
                     monthAppointments.sortedBy { it.targetMillis }.forEachIndexed { index, appointment ->
                         Row(
@@ -537,7 +539,7 @@ internal fun monthAtOffset(start: EtDate, offset: Int): EtDate {
                     }
                 }
                 events.forEach { event ->
-                    GlassPanel(
+                    ContentSection(
                         modifier=Modifier.fillMaxWidth(),
                         shape=RoundedCornerShape(16.dp),
                         dark=MaterialTheme.colorScheme.background.red < .1f
