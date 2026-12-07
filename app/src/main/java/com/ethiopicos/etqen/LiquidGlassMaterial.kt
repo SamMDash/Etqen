@@ -171,7 +171,7 @@ internal fun LiquidGlassSurface(
                 if (backdrop != null) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
-                        if (!control) scope.launch { touch.snapTo(down.position) }
+                        scope.launch { touch.snapTo(down.position) }
                         val pressJob = scope.launch {
                             press.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 560f))
                         }
