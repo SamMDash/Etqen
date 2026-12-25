@@ -126,7 +126,7 @@ object AppointmentReminders {
         val id = intent.getStringExtra("appointment_id") ?: return
         val title = intent.getStringExtra("appointment_title") ?: "Appointment"
         val target = intent.getLongExtra("appointment_target", 0L)
-        val date = Calendar.getInstance(TimeZone.getTimeZone("Africa/Addis_Ababa")).apply {
+        val date = Calendar.getInstance(EtCalendar.addisZone()).apply {
             timeInMillis = target
         }
         val lang = if (context.getSharedPreferences("etqen", Context.MODE_PRIVATE).getString("lang", "AM") == "EN") {
@@ -135,10 +135,7 @@ object AppointmentReminders {
             com.ethiopicos.etqen.core.localization.Lang.AM
         }
         val dayText = EtCalendar.format(EtCalendar.from(java.util.Date(target)), lang)
-        val gregorian = "%04d-%02d-%02d".format(
-            java.util.Locale.ROOT,
-            date.get(Calendar.YEAR), date.get(Calendar.MONTH) + 1, date.get(Calendar.DAY_OF_MONTH)
-        )
+        val gregorian = EtCalendar.formatGregorianIso(date.time)
         val timeText = intent.getIntExtra("appointment_time", -1).takeIf { it >= 0 }
             ?.let { "%02d:%02d".format(it / 60, it % 60) }
         val contentText = if (lang == com.ethiopicos.etqen.core.localization.Lang.EN) {

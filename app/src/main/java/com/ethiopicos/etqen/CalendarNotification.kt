@@ -61,7 +61,7 @@ object CalendarNotification {
         createChannel(context)
         val lang = if (prefs.getString("lang", "AM") == "EN") Lang.EN else Lang.AM
         val etDate = EtCalendar.today()
-        val gregorian = SimpleDateFormat("EEE, d MMM yyyy", Locale.getDefault()).format(Date())
+        val gregorian = EtCalendar.formatGregorianShort(Date())
         val etText = EtCalendar.format(etDate, lang)
         val title = if (lang == Lang.AM) "ዛሬ • $etText" else "Today • $etText"
         val content = if (lang == Lang.AM) "$gregorian • የኢትዮጵያ ዓ.ም." else "$gregorian • Ethiopian calendar"
@@ -110,7 +110,7 @@ object CalendarNotification {
         )
 
     private fun scheduleNextRefresh(context: Context) {
-        val next = Calendar.getInstance(TimeZone.getTimeZone("Africa/Addis_Ababa")).apply {
+        val next = Calendar.getInstance(EtCalendar.addisZone()).apply {
             add(Calendar.DAY_OF_YEAR, 1)
             set(Calendar.HOUR_OF_DAY, 0)
             set(Calendar.MINUTE, 2)
@@ -127,33 +127,16 @@ object CalendarNotification {
 class CalendarRefreshReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         CalendarNotification.refresh(context)
-        // Rebuild upcoming observance alarms after reboot, date/time, or timezone changes.
-        ObservanceReminders.schedule(context)
+        com.ethiopicos.etqen.widget.WidgetAppearance.refreshAll(context)
+        // Rebuild upcoming observance and appointment alarms off the main thread.
         val pendingResult = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
+                ObservanceReminders.schedule(context)
                 AppointmentReminders.scheduleAll(context)
             } finally {
                 pendingResult.finish()
             }
-        }
-        val manager = AppWidgetManager.getInstance(context)
-        refresh(context, manager, EtqenWidgetProvider::class.java)
-        refresh(context, manager, com.ethiopicos.etqen.widget.EtqenMinimalWidgetProvider::class.java)
-        refresh(context, manager, EtqenMonthWidgetProvider::class.java)
-        refresh(context, manager, EtqenTodayDateWidgetProvider::class.java)
-        refresh(context, manager, EtqenNextEventWidgetProvider::class.java)
-    }
-
-    private fun refresh(context: Context, manager: AppWidgetManager, provider: Class<*>) {
-        val ids = manager.getAppWidgetIds(ComponentName(context, provider))
-        if (ids.isEmpty()) return
-        when (provider) {
-            EtqenWidgetProvider::class.java -> EtqenWidgetProvider().onUpdate(context, manager, ids)
-            com.ethiopicos.etqen.widget.EtqenMinimalWidgetProvider::class.java -> com.ethiopicos.etqen.widget.EtqenMinimalWidgetProvider().onUpdate(context, manager, ids)
-            EtqenMonthWidgetProvider::class.java -> EtqenMonthWidgetProvider().onUpdate(context, manager, ids)
-            EtqenTodayDateWidgetProvider::class.java -> EtqenTodayDateWidgetProvider().onUpdate(context, manager, ids)
-            EtqenNextEventWidgetProvider::class.java -> EtqenNextEventWidgetProvider().onUpdate(context, manager, ids)
         }
     }
 }

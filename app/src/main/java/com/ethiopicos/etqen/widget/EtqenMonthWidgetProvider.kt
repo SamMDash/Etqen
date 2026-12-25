@@ -1,19 +1,16 @@
 package com.ethiopicos.etqen.widget
 
-import com.ethiopicos.etqen.core.localization.Lang
-
-import com.ethiopicos.etqen.core.calendar.EtDate
-
-import com.ethiopicos.etqen.core.calendar.EtCalendar
-
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.util.TypedValue
 import android.widget.RemoteViews
-import com.ethiopicos.etqen.*
+import com.ethiopicos.etqen.MainActivity
+import com.ethiopicos.etqen.R
+import com.ethiopicos.etqen.core.calendar.EtCalendar
+import com.ethiopicos.etqen.core.calendar.EtDate
+import com.ethiopicos.etqen.core.localization.Lang
 
 class EtqenMonthWidgetProvider : EtqenWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
@@ -43,27 +40,12 @@ class EtqenMonthWidgetProvider : EtqenWidgetProvider() {
             val options = manager.getAppWidgetOptions(id)
             val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
             val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
-            // A compact footprint becomes a date-first widget instead of crushing the month grid.
             val compact = width < 230 || height < 185
             val views = if (compact) {
-                RemoteViews(context.packageName, R.layout.etqen_today_date_widget_compact).apply {
-                    setTextViewText(R.id.today_widget_day, today.day.toString())
-                    setTextViewText(R.id.today_widget_month, EtCalendar.month(today, lang))
-                    setTextViewText(R.id.today_widget_year, today.year.toString() + " E.C.")
-                    setInt(R.id.today_date_widget_root, "setBackgroundColor", WidgetAppearance.backgroundColor(context))
-                    setTextColor(R.id.today_widget_day, WidgetAppearance.primaryTextColor(context))
-                    setTextColor(R.id.today_widget_month, WidgetAppearance.secondaryTextColor(context))
-                    setTextColor(R.id.today_widget_year, WidgetAppearance.accentTextColor(context))
-                    val baseDaySize = (height * 0.95f).coerceIn(54f, 96f)
-                    // Keep the date numeral proportionate in the smallest compact footprint.
-                    val daySize = if (width <= 140 && height <= 85) baseDaySize * 0.55f else baseDaySize
-                    setTextViewTextSize(R.id.today_widget_day, TypedValue.COMPLEX_UNIT_SP, daySize)
-                    setTextViewTextSize(R.id.today_widget_month, TypedValue.COMPLEX_UNIT_SP, (width * 0.15f).coerceIn(15f, 24f))
-                    setOnClickPendingIntent(R.id.today_date_widget_root, pending)
-                }
+                WidgetAppearance.renderCompactTodayWidget(context, today, lang, width, height, pending)
             } else {
                 RemoteViews(context.packageName, R.layout.etqen_month_widget).apply {
-                    setTextViewText(R.id.month_widget_title, EtCalendar.month(today, lang) + " " + today.year)
+                    setTextViewText(R.id.month_widget_title, "${EtCalendar.month(today, lang)} ${today.year}")
                     setInt(R.id.month_widget_root, "setBackgroundColor", WidgetAppearance.backgroundColor(context))
                     setTextColor(R.id.month_widget_title, WidgetAppearance.primaryTextColor(context))
                     setTextViewTextSize(R.id.month_widget_title, TypedValue.COMPLEX_UNIT_SP, 22f)
@@ -78,22 +60,20 @@ class EtqenMonthWidgetProvider : EtqenWidgetProvider() {
 
                     val firstDay = EtCalendar.firstDay(today.year, today.month)
                     val monthLength = EtDate.monthLength(today.year, today.month)
-                    val totalCells = 42
-                    for (index in 0 until totalCells) {
+                    for (index in 0 until 42) {
                         val day = index - firstDay + 1
                         val viewId = dayViewId(index + 7)
                         val valid = day in 1..monthLength
                         setTextViewText(viewId, if (valid) day.toString() else "")
                         setTextColor(viewId, WidgetAppearance.primaryTextColor(context))
                         setTextViewTextSize(viewId, TypedValue.COMPLEX_UNIT_SP, 15f)
-                        if (valid && day == today.day) {
-                            setInt(
-                                viewId,
-                                "setBackgroundResource",
+                        setInt(
+                            viewId,
+                            "setBackgroundResource",
+                            if (valid && day == today.day) {
                                 if (dark) R.drawable.etqen_widget_today_cell_dark else R.drawable.etqen_widget_today_cell
-                            )
-                            setTextColor(viewId, WidgetAppearance.primaryTextColor(context))
-                        }
+                            } else 0
+                        )
                     }
                     setOnClickPendingIntent(R.id.month_widget_root, pending)
                 }

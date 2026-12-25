@@ -53,7 +53,7 @@ object ObservanceReminders {
         createChannel(context)
         val prefs = context.getSharedPreferences("etqen", Context.MODE_PRIVATE)
         val lang = if (prefs.getString("lang", "AM") == "EN") Lang.EN else Lang.AM
-        val zone = TimeZone.getTimeZone("Africa/Addis_Ababa")
+        val zone = EtCalendar.addisZone()
         val now = Calendar.getInstance(zone)
         val day = Calendar.getInstance(zone).apply {
             timeInMillis = now.timeInMillis
@@ -94,7 +94,7 @@ object ObservanceReminders {
     private fun cancelAll(context: Context) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val notifications = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val zone = TimeZone.getTimeZone("Africa/Addis_Ababa")
+        val zone = EtCalendar.addisZone()
         val day = Calendar.getInstance(zone).apply {
             set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
             set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)

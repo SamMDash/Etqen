@@ -25,9 +25,14 @@ import java.util.Locale
 object AppointmentCardExporter {
     fun saveCard(context: Context, appointments: List<PlannedAppointment>, lang: Lang): Uri {
         require(appointments.isNotEmpty()) { "No dates were supplied for the card." }
-        check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) { "Image saving requires Android 10 or later." }
+        check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            lang.pick(
+                "ካርድ ማስቀመጥ Android 10 ወይም አዲስ ያስፈልገዋል።",
+                "Saving appointment cards requires Android 10 or later."
+            )
+        }
         val bitmap = render(appointments.sortedBy { it.targetMillis }, lang)
-        val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+        val stamp = EtCalendar.formatGregorian(Date(), "yyyyMMdd_HHmmss", Locale.US)
         val filename = if (appointments.size == 1) "Etqen_Card_$stamp.png" else "Etqen_Schedule_$stamp.png"
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, filename)
@@ -157,7 +162,7 @@ object AppointmentCardExporter {
             p.color = ink
             p.textSize = 37f
             p.typeface = serif
-            val greg = SimpleDateFormat("EEEE, d MMMM yyyy", Locale.getDefault()).format(Date(item.targetMillis))
+            val greg = EtCalendar.formatGregorianLong(Date(item.targetMillis))
             canvas.drawText(greg.take(39), 142f, 1025f, p)
             p.color = muted
             p.textSize = 23f
@@ -200,7 +205,7 @@ object AppointmentCardExporter {
                 p.color = ink
                 p.textSize = 24f
                 p.typeface = serif
-                canvas.drawText(SimpleDateFormat("EEEE, d MMMM yyyy", Locale.getDefault()).format(Date(item.targetMillis)).take(40), 215f, y + 91f, p)
+                canvas.drawText(EtCalendar.formatGregorianLong(Date(item.targetMillis)).take(40), 215f, y + 91f, p)
                 y += 205f
             }
         }

@@ -1,22 +1,20 @@
 package com.ethiopicos.etqen.widget
 
-import com.ethiopicos.etqen.core.localization.Lang
-
-import com.ethiopicos.etqen.core.calendar.EtCalendar
-
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
-import android.graphics.Color
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
+import android.util.TypedValue
 import android.widget.RemoteViews
 import com.ethiopicos.etqen.MainActivity
 import com.ethiopicos.etqen.R
-import java.text.SimpleDateFormat
+import com.ethiopicos.etqen.core.calendar.EtCalendar
+import com.ethiopicos.etqen.core.calendar.EtDate
+import com.ethiopicos.etqen.core.localization.Lang
 import java.util.Date
-import java.util.Locale
 
 object WidgetAppearance {
     fun backgroundColor(context: Context): Int {
@@ -38,6 +36,31 @@ object WidgetAppearance {
     fun accentTextColor(context: Context): Int =
         if (context.getSharedPreferences("etqen", Context.MODE_PRIVATE).getBoolean("dark", false))
             Color.rgb(190, 204, 239) else Color.rgb(91, 111, 151)
+
+    /** Shared compact today-date widget builder reused by Month and TodayDate providers. */
+    fun renderCompactTodayWidget(
+        context: Context,
+        date: EtDate,
+        lang: Lang,
+        minWidth: Int,
+        minHeight: Int,
+        pending: PendingIntent
+    ): RemoteViews = RemoteViews(context.packageName, R.layout.etqen_today_date_widget_compact).apply {
+        setTextViewText(R.id.today_widget_day, date.day.toString())
+        setTextViewText(R.id.today_widget_month, EtCalendar.month(date, lang))
+        setTextViewText(R.id.today_widget_year, "${date.year} E.C.")
+        setInt(R.id.today_date_widget_root, "setBackgroundColor", backgroundColor(context))
+        setTextColor(R.id.today_widget_day, primaryTextColor(context))
+        setTextColor(R.id.today_widget_month, secondaryTextColor(context))
+        setTextColor(R.id.today_widget_year, accentTextColor(context))
+        val baseDaySize = (minHeight * 0.95f).coerceIn(54f, 96f)
+        val daySize = if (minWidth <= 140 && minHeight <= 85) baseDaySize * 0.55f else baseDaySize
+        val monthSize = (minWidth * 0.15f).coerceIn(15f, 24f)
+        setTextViewTextSize(R.id.today_widget_day, TypedValue.COMPLEX_UNIT_SP, daySize)
+        setTextViewTextSize(R.id.today_widget_month, TypedValue.COMPLEX_UNIT_SP, monthSize)
+        setTextViewTextSize(R.id.today_widget_year, TypedValue.COMPLEX_UNIT_SP, 11f)
+        setOnClickPendingIntent(R.id.today_date_widget_root, pending)
+    }
 
     fun refreshAll(context: Context) {
         val manager = AppWidgetManager.getInstance(context)
@@ -67,20 +90,23 @@ open class EtqenWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         val date = EtCalendar.today()
         val prefs = context.getSharedPreferences("etqen", Context.MODE_PRIVATE)
-        val amharic = prefs.getString("lang", "AM") != "EN"
-        val etText = EtCalendar.format(date, if (amharic) Lang.AM else Lang.EN)
-        val gregorian = SimpleDateFormat("EEE, d MMM yyyy", Locale.getDefault()).format(Date())
+        val lang = if (prefs.getString("lang", "AM") == "EN") Lang.EN else Lang.AM
+        val etText = EtCalendar.format(date, lang)
+        val gregorian = EtCalendar.formatGregorianShort(Date())
         ids.forEach { id ->
             val views = RemoteViews(context.packageName, R.layout.etqen_widget)
             views.setInt(R.id.etqen_widget_root, "setBackgroundColor", WidgetAppearance.backgroundColor(context))
-            views.setTextViewTextSize(R.id.widget_ethiopian_date, android.util.TypedValue.COMPLEX_UNIT_SP, 28f)
-            views.setTextViewTextSize(R.id.widget_gregorian_date, android.util.TypedValue.COMPLEX_UNIT_SP, 15f)
+            views.setTextViewTextSize(R.id.widget_ethiopian_date, TypedValue.COMPLEX_UNIT_SP, 28f)
+            views.setTextViewTextSize(R.id.widget_gregorian_date, TypedValue.COMPLEX_UNIT_SP, 15f)
             views.setTextColor(R.id.widget_ethiopian_date, WidgetAppearance.primaryTextColor(context))
             views.setTextColor(R.id.widget_gregorian_date, WidgetAppearance.secondaryTextColor(context))
             views.setTextViewText(R.id.widget_ethiopian_date, etText)
             views.setTextViewText(R.id.widget_gregorian_date, gregorian)
             val intent = Intent(context, MainActivity::class.java)
-            val pending = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val pending = PendingIntent.getActivity(
+                context, 0, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
             views.setOnClickPendingIntent(R.id.widget_ethiopian_date, pending)
             manager.updateAppWidget(id, views)
         }

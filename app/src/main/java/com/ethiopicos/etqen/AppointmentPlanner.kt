@@ -200,16 +200,18 @@ fun AppointmentPlannerDialog(
         AppointmentCalculator.calculate(referenceDate, parsedWeeks!!, weekday)
     } else null
     val targetEt = target?.let { EtCalendar.from(it) }
-    val gregorianFormat = SimpleDateFormat("EEEE, d MMMM yyyy", Locale.getDefault())
+    val gregorianFormat = EtCalendar.formatGregorianLong(target ?: Date())
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (initialAppointment != null) { if (am) "ቀጠሮን ያስተካክሉ" else "Edit appointment" } else { if (am) "ቀጠሮ ያቅዱ" else "Plan an appointment" }) },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+    LiquidGlassDialog(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                if (initialAppointment != null) lang.pick("ቀጠሮን ያስተካክሉ", "Edit appointment")
+                else lang.pick("ቀጠሮ ያቅዱ", "Plan an appointment"),
+                style = androidx.compose.material3.MaterialTheme.typography.titleLarge
+            )
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it.take(120) },
@@ -309,7 +311,7 @@ fun AppointmentPlannerDialog(
                 } else if (target != null && targetEt != null) {
                     Text(if (am) "የሚጠበቀው ቀን" else "Calculated appointment date")
                     Text(EtCalendar.format(targetEt, lang))
-                    Text(gregorianFormat.format(target), style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                    Text(gregorianFormat, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
                     Text(
                         if (weekday == null) {
                             if (am) "የመነሻ ቀን + $parsedWeeks ሳምንት" else "Reference date + $parsedWeeks weeks"
@@ -320,9 +322,6 @@ fun AppointmentPlannerDialog(
                         style = androidx.compose.material3.MaterialTheme.typography.bodySmall
                     )
                 }
-            }
-        },
-        confirmButton = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -380,9 +379,8 @@ fun AppointmentPlannerDialog(
                     Text(if (am) "ሰርዝ" else "Cancel")
                 }
             }
-        },
-        dismissButton = {}
-    )
+        }
+    }
 
     if (showReferencePicker) {
         val pickerState = rememberDatePickerState(initialSelectedDateMillis = EtCalendar.to(referenceDate).time)

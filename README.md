@@ -16,11 +16,13 @@ Etqen is an offline-first Android application for viewing and converting Ethiopi
 - Amharic and English month/weekday labels
 - Light and dark appearance
 - Amharic typography fallback and system sans-serif for English
+- Unified Liquid Glass UI across top bar, navigation dock, content cards, interactive controls, and dialogs (API 33+ AGSL refraction, API 31–32 blur, API 26–30 frosted fallback)
+- Ethiopian year progress, next-observance countdown, quick converter presets, copy/share results, and live widget opacity preview
 - Share today's dual-calendar date
 - Android ICU calendar engine using the Africa/Addis_Ababa time zone
 
 ## Build
-Requires JDK 17 and Android SDK Platform 35.
+Requires JDK 17 and Android SDK Platform 36.
 
 ```bash
 ./gradlew :app:testDebugUnitTest

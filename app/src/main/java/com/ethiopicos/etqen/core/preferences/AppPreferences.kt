@@ -24,11 +24,19 @@ data class BackupPreferences(
 )
 
 object AppPreferences {
-    private val languageKey = stringPreferencesKey("lang")
-    private val darkKey = booleanPreferencesKey("dark")
-    private val widgetOpacityKey = intPreferencesKey("widget_background_opacity")
-    private val calendarNotificationKey = booleanPreferencesKey("calendar_notification_enabled")
-    private val observanceRemindersKey = booleanPreferencesKey("observance_reminders_enabled")
+    object Keys {
+        val LANGUAGE = stringPreferencesKey("lang")
+        val DARK = booleanPreferencesKey("dark")
+        val WIDGET_OPACITY = intPreferencesKey("widget_background_opacity")
+        val CALENDAR_NOTIFICATION = booleanPreferencesKey("calendar_notification_enabled")
+        val OBSERVANCE_REMINDERS = booleanPreferencesKey("observance_reminders_enabled")
+    }
+
+    private val languageKey = Keys.LANGUAGE
+    private val darkKey = Keys.DARK
+    private val widgetOpacityKey = Keys.WIDGET_OPACITY
+    private val calendarNotificationKey = Keys.CALENDAR_NOTIFICATION
+    private val observanceRemindersKey = Keys.OBSERVANCE_REMINDERS
     private val migrationCompleteKey = booleanPreferencesKey("legacy_shared_preferences_migrated")
 
     fun flow(context: Context): Flow<Preferences> = context.etqenSettingsDataStore.data
